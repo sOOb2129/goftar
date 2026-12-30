@@ -16,7 +16,8 @@
   <button data-go="home" data-i="home" aria-current="true"><span>صفحه‌ی اصلی</span></button>
   <button data-go="rec" data-i="mic"><span>ضبط جدید</span></button>
   <button data-go="up" data-i="upload"><span>آپلود صدا یا ویدیو</span></button>
-  <p class="grp" id="g-hist">تاریخچه</p>
+  <button data-go="lib" data-i="lib"><span>همه‌ی جلسه‌ها</span><em class="n" id="libn"></em></button>
+  <p class="grp" id="g-hist">اخیر</p>
   <div id="hist" role="group" aria-labelledby="g-hist"><p class="none">هنوز چیزی تبدیل نشده.</p></div>
  </nav>
  <div class="foot">
@@ -85,6 +86,7 @@
   <div class="hd"><h2 id="rn"></h2><span class="sp"></span>
    <button class="bt" id="copy" data-i="copy"><span>کپی متن</span></button>
    <details class="m" id="dlm"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>دانلود</summary><div>
+    <button id="dlmins" class="lead">صورت‌جلسه‌ی رسمی…<small>Word یا PDF، با سربرگ</small></button>
     <button data-dl="txt">متن ساده (.txt)<small>همراه زمان هر جمله</small></button>
     <button data-dl="srt">زیرنویس (.srt)<small>برای گذاشتن روی ویدیو</small></button>
     <button data-dl="json">داده (.json)<small>جمله‌ها و کلمه‌ها با زمان، برای مراحل بعدی</small></button>
@@ -114,7 +116,41 @@
    </div>
   </div>
  </section>
+
+ <section id="lib" hidden>
+  <div class="lhd"><h2>همه‌ی جلسه‌ها</h2><span class="mut" id="libc"></span></div>
+  <div class="lsearch"><input type="search" id="lq" placeholder="جستجو در عنوان و متن همه‌ی جلسه‌ها" aria-label="جستجو در همه‌ی جلسه‌ها"></div>
+  <div id="libl" class="libl"></div>
+ </section>
+
+ <section id="mins" hidden>
+  <div class="mhd"><button class="q bt" id="mback" data-i="back"><span>بازگشت به متن</span></button><h2>صورت‌جلسه</h2><span class="sp"></span>
+   <button class="bt" id="mprint" data-i="print"><span>چاپ یا PDF</span></button>
+   <button class="pri bt" id="mword" data-i="doc"><span>دانلود Word</span></button></div>
+  <div class="mgrid">
+   <form class="mform" id="mform" autocomplete="off">
+    <fieldset><legend>جلسه</legend>
+     <label>عنوان جلسه<input name="title"></label>
+     <div class="row2"><label>تاریخ<input name="date"></label><label>ساعت<input name="time"></label></div>
+     <div class="row2"><label>مکان<input name="place" placeholder="مثلاً اتاق جلسات"></label><label>شماره<input name="num" placeholder="اختیاری"></label></div>
+     <label><span>حاضران <small>هر نفر در یک خط</small></span><textarea name="people" rows="3"></textarea></label>
+     <label><span>تصمیم‌ها و اقدامات <small>اختیاری، هر مورد در یک خط</small></span><textarea name="decisions" rows="4"></textarea></label>
+    </fieldset>
+    <fieldset id="lhset"><legend>سربرگ <small>برای همه‌ی صورت‌جلسه‌ها روی همین دستگاه می‌ماند</small></legend>
+     <label>نام سازمان<input name="org"></label>
+     <label>واحد یا زیرعنوان<input name="unit"></label>
+     <div class="logo"><img id="mlogo" alt="لوگو" hidden><button type="button" class="bt" id="mlogobtn" data-i="image"><span>انتخاب لوگو</span></button><button type="button" class="q" id="mlogodel" hidden>حذف لوگو</button><input type="file" id="mlogofile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></div>
+    </fieldset>
+    <fieldset><legend>متن</legend>
+     <label class="chk"><input type="checkbox" name="times"> زمان هر جمله</label>
+     <label class="chk"><input type="checkbox" name="sign"> جای امضای حاضران</label>
+    </fieldset>
+   </form>
+   <div class="paperwrap" aria-label="پیش‌نمایش صورت‌جلسه"><div class="paper" id="paper"></div></div>
+  </div>
+ </section>
 </main>
 <div id="toast" hidden role="alert"></div>
 <script src="js/app.js"></script>
+<script src="js/minutes.js"></script>
 </body></html>

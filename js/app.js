@@ -3,7 +3,7 @@
 
 const MODEL = { url: "models/fa.tzf.gz", file: "fa.tzf", lang: "fa", mb: 35.8, name: "فارسی" };
 
-const IC={home:'M4 11l8-7 8 7M6 9v11h12V9M10 20v-6h4v6',mic:'M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3M8 21h8',upload:'M12 16V4M7 9l5-5 5 5M5 20h14',stop:'M7 7h10v10H7z',pause:'M9 5v14M15 5v14',copy:'M9 9h11v11H9zM5 15H4V4h11v1',plus:'M12 5v14M5 12h14',ok:'M4 12l5 5L20 6',video:'M3 7h12v10H3zM15 10l6-3v10l-6-3',wave:'M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4',sun:'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5',moon:'M20 14A8 8 0 0110 4a8 8 0 1010 10z',small:'M4 18L9 6l5 12M6 14h6M17 12h5',large:'M3 19L9 5l6 14M5 14h8M18 9v6M15.5 12h6',fold:'M4 4h16v16H4zM15 4v16',menu:'M4 7h16M4 12h16M4 17h16',close:'M6 6l12 12M18 6L6 18',trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',redo:'M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4'};
+const IC={home:'M4 11l8-7 8 7M6 9v11h12V9M10 20v-6h4v6',mic:'M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3M8 21h8',upload:'M12 16V4M7 9l5-5 5 5M5 20h14',stop:'M7 7h10v10H7z',pause:'M9 5v14M15 5v14',copy:'M9 9h11v11H9zM5 15H4V4h11v1',plus:'M12 5v14M5 12h14',ok:'M4 12l5 5L20 6',video:'M3 7h12v10H3zM15 10l6-3v10l-6-3',wave:'M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4',sun:'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5',moon:'M20 14A8 8 0 0110 4a8 8 0 1010 10z',small:'M4 18L9 6l5 12M6 14h6M17 12h5',large:'M3 19L9 5l6 14M5 14h8M18 9v6M15.5 12h6',fold:'M4 4h16v16H4zM15 4v16',menu:'M4 7h16M4 12h16M4 17h16',close:'M6 6l12 12M18 6L6 18',trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',lib:'M4 4h4v16H4zM10 4h4v16h-4zM15.5 5l3.5-1 3 15.5-3.5 1z',doc:'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',print:'M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z',back:'M5 12h14M13 6l6 6-6 6',image:'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 8.5h.01',redo:'M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4'};
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 $$('[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegin',ico(b.dataset.i)));
@@ -13,18 +13,20 @@ const fmtT=sec=>{sec=Math.max(0,Math.floor(sec||0));const h=Math.floor(sec/3600)
 const srtT=sec=>{const ms=Math.max(0,Math.round(sec*1000)),h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000);return `${p2(h)}:${p2(m)}:${p2(s)},${String(ms%1000).padStart(3,'0')}`};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mb=b=>fa((b/1048576).toFixed(1));
+// a file name browsers keep as typed: no path characters; the half-space (which Chrome turns into _) becomes a space
+const safeName=t=>String(t).replace(/[\\/:*?"<>|]/g,'-').replace(/\u200c/g,' ').replace(/\s+/g,' ').trim();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4500)}
 function setStatus(kind,text){const s=$('#st');s.className=kind;s.querySelector('span').textContent=text}
 
 /* ---------- views ---------- */
-const VIEWS=['home','recv','proc','res'];
+const VIEWS=['home','recv','proc','res','lib','mins'];
 function show(v,navKey){menu(false);VIEWS.forEach(x=>$('#'+x).hidden=x!==v);$$('#nav button').forEach(b=>{const g=b.dataset.go;b.setAttribute('aria-current',String(!!g&&(g===navKey||(!navKey&&g===v))))});$('main').scrollTop=0;scrollTo(0,0)}
 $$('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
 function go(k){
  if(R){show('recv','rec');if(k!=='rec')toast('ضبط هنوز ادامه دارد. اول آن را تمام یا لغو کنید.');return}
  if(job){show('proc','none');toast('صبر کنید تا تبدیل فعلی تمام شود، یا آن را لغو کنید.');return}
- if(k==='home')show('home');else if(k==='rec')startRec();else if(k==='up'){show('home');$('#file').click()}
+ if(k==='home')show('home');else if(k==='lib'){renderLib();show('lib')}else if(k==='rec')startRec();else if(k==='up'){show('home');$('#file').click()}
 }
 
 /* ---------- phone menu: the sidebar as a drop-down panel ---------- */
@@ -417,6 +419,40 @@ function toSegs(words){
  flush();return segs;
 }
 
+/* ---------- search: one spelling for ي/ی, ك/ک, ى and the half-space (ZWNJ) ---------- */
+function qRe(q){
+ const parts=[...q.replace(/\s+/g,' ')].map(ch=>/[یيى]/.test(ch)?'[یيى]':/[کك]/.test(ch)?'[کك]':ch===' '?'[\\s\u200c]+':ch==='\u200c'?'[\\s\u200c]+':ch.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+ return new RegExp(parts.join(''),'gi');
+}
+function hl(text,re){let out='',i=0;re.lastIndex=0;for(const m of text.matchAll(re)){if(!m[0])break;out+=esc(text.slice(i,m.index))+'<mark>'+esc(m[0])+'</mark>';i=m.index+m[0].length}return out+esc(text.slice(i))}
+
+/* ---------- all meetings: a library, searched across every transcript ---------- */
+const dayOf=s=>new Date(s.id).toLocaleDateString('fa-IR',{year:'numeric',month:'long',day:'numeric'});
+const kindIco=s=>ico(s.kind==='video'?'video':'wave');
+function renderLib(){
+ const q=$('#lq').value.trim(),box=$('#libl');
+ if(!S.length){box.innerHTML='<p class="empty">هنوز جلسه‌ای ذخیره نشده. هر ضبط یا فایلی که به متن تبدیل شود، اینجا می‌آید.</p>';$('#libc').textContent='';return}
+ if(!q){
+  box.innerHTML=S.map(s=>`<button class="li" data-id="${s.id}">${kindIco(s)}<span class="lt"><b>${esc(s.name)}</b><small class="lm"><span>${esc(dayOf(s))}</span><span class="n">${fmtT(s.dur)}</span>${s.from?`<span>${esc(s.from)}</span>`:''}</small><span class="lsn" dir="auto">${esc(s.segs[0]?.t||'بدون گفتار')}</span></span></button>`).join('');
+  $('#libc').textContent=fa(S.length)+' جلسه';return;
+ }
+ const re=qRe(q),has=t=>{re.lastIndex=0;return re.test(t)};let total=0,n=0;
+ box.innerHTML=S.map(s=>{
+  const hits=[];s.segs.forEach((x,k)=>{if(has(x.t))hits.push(k)});
+  if(!hits.length&&!has(s.name))return'';
+  n++;total+=hits.length;
+  return `<article class="lr"><button class="li" data-id="${s.id}" data-q="1">${kindIco(s)}<span class="lt"><b>${hl(s.name,re)}</b><small class="lm"><span>${esc(dayOf(s))}</span><span class="n">${fmtT(s.dur)}</span>${hits.length?`<span>${fa(hits.length)} مورد</span>`:''}</small></span></button>`+
+   hits.slice(0,3).map(k=>`<button class="hit" data-id="${s.id}" data-k="${k}"><span class="tm n">${fmtT(s.segs[k].s)}</span><span dir="auto">${hl(s.segs[k].t,re)}</span></button>`).join('')+
+   (hits.length>3?`<button class="more" data-id="${s.id}" data-q="1">${fa(hits.length-3)} مورد دیگر در این جلسه</button>`:'')+`</article>`;
+ }).join('')||'<p class="empty">در هیچ جلسه‌ای پیدا نشد.</p>';
+ $('#libc').textContent=n?`${fa(total)} مورد در ${fa(n)} جلسه`:'';
+}
+$('#lq').oninput=renderLib;
+$('#libl').onclick=e=>{
+ const b=e.target.closest('button[data-id]');if(!b)return;const s=S.find(x=>x.id===+b.dataset.id);if(!s)return;
+ const q=$('#lq').value.trim();openResult(s,{q:(b.dataset.q||b.dataset.k!=null)?q:'',k:b.dataset.k!=null?+b.dataset.k:null});
+};
+
 /* ---------- history, kept on this device (IndexedDB): a refresh or a closed tab loses nothing ---------- */
 const DB=(()=>{
  let p=null;
@@ -429,7 +465,7 @@ let asked=false;
 async function persist(s){
  if(!window.indexedDB)return;
  if(!asked){asked=true;try{navigator.storage?.persist?.()}catch(e){}}
- const rec={id:s.id,name:s.name,kind:s.kind,dur:s.dur,from:s.from,size:s.size,rec:s.rec,live:!!s.live,ptime:s.ptime,speed:s.speed,threads:s.threads,words:s.words,segs:s.segs};
+ const rec={id:s.id,name:s.name,kind:s.kind,dur:s.dur,from:s.from,size:s.size,rec:s.rec,live:!!s.live,ptime:s.ptime,speed:s.speed,threads:s.threads,words:s.words,segs:s.segs,minutes:s.minutes||null};
  try{await DB.put({...rec,media:s.media&&s.media.size<=KEEP_MEDIA?s.media:null})}
  catch(e){try{await DB.put({...rec,media:null});toast('فضای مرورگر کم بود: متن ذخیره شد، ولی صدای آن نه.')}catch(e2){console.error(e2);toast('ذخیره روی این دستگاه انجام نشد؛ قبل از بستن صفحه، متن را دانلود کنید.')}}
 }
@@ -444,14 +480,14 @@ $('#del').onclick=async()=>{
 
 /* ---------- history list ---------- */
 function renderHist(){
- const h=$('#hist');h.innerHTML=S.length?'':'<p class="none">هنوز چیزی تبدیل نشده.</p>';
- S.forEach(s=>{const b=document.createElement('button');b.innerHTML=ico(s.kind==='video'?'video':'wave')+`<span>${esc(s.name)}</span><em class="n">${fmtT(s.dur)}</em>`;
+ const h=$('#hist');h.innerHTML=S.length?'':'<p class="none">هنوز چیزی تبدیل نشده.</p>';$('#libn').textContent=S.length?fa(S.length):'';
+ S.slice(0,6).forEach(s=>{const b=document.createElement('button');b.innerHTML=ico(s.kind==='video'?'video':'wave')+`<span>${esc(s.name)}</span><em class="n">${fmtT(s.dur)}</em>`;
   b.setAttribute('aria-current',String(cur===s&&!$('#res').hidden));b.onclick=()=>{if(R||job)return go('res');openResult(s)};h.appendChild(b)});
 }
 
 /* ---------- result ---------- */
 let media=null,act=-1;
-function openResult(s){
+function openResult(s,opt={}){
  cur=s;show('res','none');renderHist();idleStatus();$('#rn').textContent=s.name;$('#rn').title=s.name;$('#q').value='';$('#dlm').open=false;
  if(!s.url&&s.media)s.url=URL.createObjectURL(s.media);
  let tipDone=false;try{tipDone=localStorage.getItem('stt-tip')==='1'}catch(e){}$('#tip').hidden=tipDone;$('.tb').classList.remove('searching');
@@ -463,16 +499,23 @@ function openResult(s){
  $('#tinfo').innerHTML=rows([[s.live?'نهایی کردن متن':'زمان پردازش',fa((s.ptime||0).toFixed(1))+' ثانیه'],
   ...(s.speed?[['سرعت',fa(s.speed.toFixed(0))+' برابر سریع‌تر از زمان واقعی']]:[]),['پردازنده',fa(s.threads||1)+' رشته'],['مدل','tinyasr · fa']]);
  $('#player').innerHTML='';
- if(!s.url){media=null;$('#player').innerHTML='<p class="mut">صدای این مورد روی دستگاه ذخیره نشده بود (فایل بزرگ بود)، ولی متن آن اینجاست.</p>';act=-1;renderSegs();return}
+ if(!s.url){media=null;$('#player').innerHTML='<p class="mut">صدای این مورد روی دستگاه ذخیره نشده بود (فایل بزرگ بود)، ولی متن آن اینجاست.</p>';act=-1;renderSegs();landAt(s,opt);return}
  media=document.createElement(s.kind);media.controls=true;media.preload='metadata';media.src=s.url;if(s.kind==='video')media.playsInline=true;
  media.ontimeupdate=follow;media.onerror=()=>{$('#player').innerHTML='<p class="mut">مرورگر نمی‌تواند این فایل را پخش کند، ولی متن آن آماده است.</p>'};
- $('#player').appendChild(media);act=-1;renderSegs();
+ $('#player').appendChild(media);act=-1;renderSegs();landAt(s,opt);
+}
+// opened from the library: the search stays highlighted, and the sentence found is shown and cued
+function landAt(s,opt){
+ if(opt.q){$('#q').value=opt.q;$('.tb').classList.add('searching');renderSegs()}
+ if(opt.k==null||!s.segs[opt.k])return;
+ act=opt.k;const r=$(`#segs .sg[data-k="${opt.k}"]`);if(r){r.classList.add('act');r.scrollIntoView({block:'center'})}
+ const t=s.segs[opt.k].s;if(media){if(media.readyState>=1)media.currentTime=t;else media.addEventListener('loadedmetadata',()=>{media.currentTime=t},{once:true})}
 }
 function renderSegs(){
  const q=$('#q').value.trim(),box=$('#segs');let hits=0;
  if(!cur.segs.length){box.innerHTML='<p class="empty">در این فایل گفتاری پیدا نشد.</p>';$('#cnt').textContent='';return}
- const re=t=>new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g');
- box.innerHTML=cur.segs.map((x,i)=>{let t=esc(x.t);if(q){const m=x.t.match(re(q));if(!m)return'';hits+=m.length;t=t.replace(re(esc(q)),'<mark>$&</mark>')}
+ const re=q?qRe(q):null;
+ box.innerHTML=cur.segs.map((x,i)=>{let t=esc(x.t);if(q){const m=x.t.match(re);if(!m)return'';hits+=m.length;t=hl(x.t,re)}
   return `<div class="sg${i===act?' act':''}${x.p&&!q?' pp':''}" data-k="${i}"><button class="tm n" data-k="${i}" aria-label="پخش از ${fmtT(x.s)}">${fmtT(x.s)}</button><p dir="auto"${editing()?' contenteditable="true" spellcheck="false"':''}>${t}</p></div>`}).join('')||'<p class="empty">چیزی پیدا نشد.</p>';
  $('#cnt').textContent=q?fa(hits)+' مورد':fa(cur.segs.length)+' جمله';
 }
@@ -500,7 +543,7 @@ const dlm=$('#dlm');
 document.addEventListener('click',e=>{if(dlm.open&&!dlm.contains(e.target))dlm.open=false});
 dlm.addEventListener('keydown',e=>{if(e.key==='Escape'&&dlm.open){dlm.open=false;dlm.querySelector('summary').focus()}});
 $$('[data-dl]').forEach(b=>b.onclick=()=>{
- const k=b.dataset.dl,base=cur.name.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|]/g,'-');let blob;
+ const k=b.dataset.dl,base=safeName(cur.name.replace(/\.[^.]+$/,''));let blob;
  if(k==='wav')blob=cur.media;
  else if(k==='txt')blob=new Blob([plain(true)],{type:'text/plain;charset=utf-8'});
  else if(k==='srt')blob=new Blob([cur.segs.map((x,i)=>`${i+1}\n${srtT(x.s)} --> ${srtT(Math.max(x.e,x.s+.3))}\n${x.t}\n`).join('\n')],{type:'text/plain;charset=utf-8'});
