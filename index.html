@@ -48,6 +48,7 @@
    </div>
   </div>
   <p class="priv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6zM9 12l2 2 4-4"/></svg>همه‌چیز روی همین دستگاه پردازش می‌شود و صدا جایی فرستاده نمی‌شود.</p>
+  <section class="recent" id="recent" aria-labelledby="rc-h" hidden><div class="rch"><h3 id="rc-h">آخرین جلسه‌ها</h3><button class="q" data-go="lib">همه‌ی جلسه‌ها</button></div><div class="libl" id="recl"></div></section>
   <input type="file" id="file" accept="audio/*,video/*,.m4a,.opus" hidden>
  </section>
 
@@ -84,6 +85,7 @@
 
  <section id="res" hidden>
   <div class="hd"><h2 id="rn"></h2><span class="sp"></span>
+   <button class="bt" id="minsbtn" data-i="doc"><span>صورت‌جلسه</span></button>
    <button class="bt" id="copy" data-i="copy"><span>کپی متن</span></button>
    <details class="m" id="dlm"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>دانلود</summary><div>
     <button id="dlmins" class="lead">صورت‌جلسه‌ی رسمی…<small>Word یا PDF، با سربرگ</small></button>
@@ -124,7 +126,8 @@
  </section>
 
  <section id="mins" hidden>
-  <div class="mhd"><button class="q bt" id="mback" data-i="back"><span>بازگشت به متن</span></button><h2>صورت‌جلسه</h2><span class="sp"></span>
+  <div class="mhd"><button class="q bt" id="mback" data-i="back" aria-label="بازگشت به متن"><span>بازگشت به متن</span></button><h2>صورت‌جلسه</h2><span class="sp"></span>
+   <button class="q bt" id="mprev" data-i="eye"><span>پیش‌نمایش</span></button>
    <button class="bt" id="mprint" data-i="print"><span>چاپ یا PDF</span></button>
    <button class="pri bt" id="mword" data-i="doc"><span>دانلود Word</span></button></div>
   <div class="mgrid">
@@ -146,7 +149,7 @@
      <label class="chk"><input type="checkbox" name="sign"> جای امضای حاضران</label>
     </fieldset>
    </form>
-   <div class="paperwrap" aria-label="پیش‌نمایش صورت‌جلسه"><div class="paper" id="paper"></div></div>
+   <div class="paperwrap" id="pwrap" role="region" aria-label="پیش‌نمایش صورت‌جلسه"><p class="pnote">همین سند چاپ یا PDF می‌شود. فایل Word هم همین است، با قلم Tahoma.</p><div class="paper" id="paper"></div></div>
   </div>
  </section>
 </main>

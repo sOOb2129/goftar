@@ -3,7 +3,7 @@
 
 const MODEL = { url: "models/fa.tzf.gz", file: "fa.tzf", lang: "fa", mb: 35.8, name: "فارسی" };
 
-const IC={home:'M4 11l8-7 8 7M6 9v11h12V9M10 20v-6h4v6',mic:'M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3M8 21h8',upload:'M12 16V4M7 9l5-5 5 5M5 20h14',stop:'M7 7h10v10H7z',pause:'M9 5v14M15 5v14',copy:'M9 9h11v11H9zM5 15H4V4h11v1',plus:'M12 5v14M5 12h14',ok:'M4 12l5 5L20 6',video:'M3 7h12v10H3zM15 10l6-3v10l-6-3',wave:'M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4',sun:'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5',moon:'M20 14A8 8 0 0110 4a8 8 0 1010 10z',small:'M4 18L9 6l5 12M6 14h6M17 12h5',large:'M3 19L9 5l6 14M5 14h8M18 9v6M15.5 12h6',fold:'M4 4h16v16H4zM15 4v16',menu:'M4 7h16M4 12h16M4 17h16',close:'M6 6l12 12M18 6L6 18',trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',lib:'M4 4h4v16H4zM10 4h4v16h-4zM15.5 5l3.5-1 3 15.5-3.5 1z',doc:'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',print:'M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z',back:'M5 12h14M13 6l6 6-6 6',image:'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 8.5h.01',redo:'M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4'};
+const IC={home:'M4 11l8-7 8 7M6 9v11h12V9M10 20v-6h4v6',mic:'M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3M8 21h8',upload:'M12 16V4M7 9l5-5 5 5M5 20h14',stop:'M7 7h10v10H7z',pause:'M9 5v14M15 5v14',copy:'M9 9h11v11H9zM5 15H4V4h11v1',plus:'M12 5v14M5 12h14',ok:'M4 12l5 5L20 6',video:'M3 7h12v10H3zM15 10l6-3v10l-6-3',wave:'M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4',sun:'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5',moon:'M20 14A8 8 0 0110 4a8 8 0 1010 10z',small:'M4 18L9 6l5 12M6 14h6M17 12h5',large:'M3 19L9 5l6 14M5 14h8M18 9v6M15.5 12h6',fold:'M4 4h16v16H4zM15 4v16',menu:'M4 7h16M4 12h16M4 17h16',close:'M6 6l12 12M18 6L6 18',trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',lib:'M4 4h4v16H4zM10 4h4v16h-4zM15.5 5l3.5-1 3 15.5-3.5 1z',doc:'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',print:'M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z',back:'M5 12h14M13 6l6 6-6 6',eye:'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z',image:'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 8.5h.01',redo:'M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4'};
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 $$('[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegin',ico(b.dataset.i)));
@@ -426,6 +426,13 @@ function qRe(q){
 }
 function hl(text,re){let out='',i=0;re.lastIndex=0;for(const m of text.matchAll(re)){if(!m[0])break;out+=esc(text.slice(i,m.index))+'<mark>'+esc(m[0])+'</mark>';i=m.index+m[0].length}return out+esc(text.slice(i))}
 
+// the latest three on the home page (shown on phones, where the sidebar is folded away)
+function renderRecent(){
+ const r=$('#recent');r.hidden=!S.length;if(!S.length)return;
+ $('#recl').innerHTML=S.slice(0,3).map(s=>`<button class="li" data-id="${s.id}">${kindIco(s)}<span class="lt"><b>${esc(s.name)}</b><small class="lm"><span>${esc(dayOf(s))}</span><span class="n">${fmtT(s.dur)}</span></small></span></button>`).join('');
+}
+$('#recl').onclick=e=>{const b=e.target.closest('button[data-id]');const s=b&&S.find(x=>x.id===+b.dataset.id);if(s)openResult(s)};
+
 /* ---------- all meetings: a library, searched across every transcript ---------- */
 const dayOf=s=>new Date(s.id).toLocaleDateString('fa-IR',{year:'numeric',month:'long',day:'numeric'});
 const kindIco=s=>ico(s.kind==='video'?'video':'wave');
@@ -481,6 +488,7 @@ $('#del').onclick=async()=>{
 /* ---------- history list ---------- */
 function renderHist(){
  const h=$('#hist');h.innerHTML=S.length?'':'<p class="none">هنوز چیزی تبدیل نشده.</p>';$('#libn').textContent=S.length?fa(S.length):'';
+ renderRecent();
  S.slice(0,6).forEach(s=>{const b=document.createElement('button');b.innerHTML=ico(s.kind==='video'?'video':'wave')+`<span>${esc(s.name)}</span><em class="n">${fmtT(s.dur)}</em>`;
   b.setAttribute('aria-current',String(cur===s&&!$('#res').hidden));b.onclick=()=>{if(R||job)return go('res');openResult(s)};h.appendChild(b)});
 }

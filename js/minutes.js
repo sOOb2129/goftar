@@ -59,6 +59,8 @@ mform.addEventListener('input',e=>{
 mform.addEventListener('submit',e=>e.preventDefault());
 $('#mback').onclick=()=>{if(MS)openResult(MS)};
 $('#dlmins').onclick=()=>{if(cur)openMins(cur)};
+$('#minsbtn').onclick=()=>{if(cur)openMins(cur)};
+$('#mprev').onclick=()=>$('#pwrap').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 // logo: scaled down to fit a letterhead (and the browser's small storage), kept as PNG
 $('#mlogobtn').onclick=()=>$('#mlogofile').click();
 $('#mlogofile').onchange=async()=>{
@@ -132,11 +134,11 @@ function docxParts(s,m){
  body+=info.map(([k,v])=>para(runs(k+': ',{b:true})+runs(v),{dir:'r',space:'w:after="60"'})).join('');
  if(dec.length)body+=P('تصمیم‌ها و اقدامات',{style:'Heading1',keep:true})+dec.map((x,i)=>P(fa(i+1)+'. '+x,{dir:'r'})).join('');
  body+=P('متن گفتگو',{style:'Heading1',keep:true});
- body+=s.segs.map(x=>{const d=firstDir(x.t),t=m.times?runs(fmtT(x.s)+'  ',{color:'777777',sz:18}):'';
-  return para(d==='l'?runs(x.t)+(m.times?runs('  '+fmtT(x.s),{color:'777777',sz:18}):''):t+runs(x.t),{dir:d,jc:'both',space:x.p?'w:before="200" w:after="80"':'w:after="80"'})}).join('');
+ body+=s.segs.map(x=>{const d=firstDir(x.t),t=m.times?runs(fmtT(x.s)+'  ',{color:'6B6B6B',sz:18}):'';
+  return para(d==='l'?runs(x.t)+(m.times?runs('  '+fmtT(x.s),{color:'6B6B6B',sz:18}):''):t+runs(x.t),{dir:d,jc:'both',space:x.p?'w:before="200" w:after="80"':'w:after="80"'})}).join('');
  if(m.sign){
   const names=people.length?people:['تهیه‌کننده'],rows=[];
-  for(let i=0;i<names.length;i+=2)rows.push([0,1].map(j=>names[i+j]?P(names[i+j],{b:true,space:'w:before="240"'})+P('امضا: ..............................',{color:'777777'}):''));
+  for(let i=0;i<names.length;i+=2)rows.push([0,1].map(j=>names[i+j]?P(names[i+j],{b:true,space:'w:before="240"'})+P('امضا: ..............................',{color:'6B6B6B'}):''));
   body+=P('امضای حاضران',{style:'Heading1',keep:true})+table([4750,4750],rows);
  }
  const doc=XH+`<w:document ${NS}><w:body>${body}`+
