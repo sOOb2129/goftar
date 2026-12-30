@@ -11,13 +11,13 @@
 <aside>
  <div class="br"><h1>گفتار به متن</h1><button class="ic" id="mini" data-i="fold" aria-label="جمع کردن منو" title="جمع کردن منو"></button><button class="ic" id="menu" data-i="menu" aria-label="منو" aria-expanded="false" aria-controls="drawer"></button></div>
  <div id="drawer">
- <nav id="nav">
-  <h2>شروع</h2>
+ <nav id="nav" aria-label="منو">
+  <p class="grp" id="g-start">شروع</p>
   <button data-go="home" data-i="home" aria-current="true"><span>صفحه‌ی اصلی</span></button>
   <button data-go="rec" data-i="mic"><span>ضبط جدید</span></button>
   <button data-go="up" data-i="upload"><span>آپلود صدا یا ویدیو</span></button>
-  <h2>تاریخچه</h2>
-  <div id="hist"><p class="none">هنوز چیزی تبدیل نشده.</p></div>
+  <p class="grp" id="g-hist">تاریخچه</p>
+  <div id="hist" role="group" aria-labelledby="g-hist"><p class="none">هنوز چیزی تبدیل نشده.</p></div>
  </nav>
  <div class="foot">
   <div class="view"><button class="ic" id="th" aria-label="تغییر تم" title="تغییر تم"></button><button class="ic" id="sm" data-i="small" aria-label="نوشته کوچک‌تر" title="نوشته کوچک‌تر"></button><button class="ic" id="lg" data-i="large" aria-label="نوشته بزرگ‌تر" title="نوشته بزرگ‌تر"></button></div>
@@ -45,12 +45,13 @@
  </section>
 
  <section id="recv" hidden>
+  <!-- impeccable-disable pulsing-dot: the dot pulses only while the microphone is really recording, and stops on pause -->
   <span class="live" id="live"><i></i><span>در حال ضبط</span></span>
   <div class="clock n" id="clock" role="timer" aria-live="off">۰۰:۰۰</div>
   <canvas id="lv" aria-hidden="true"></canvas>
   <div class="ctl">
-   <button class="bt" id="pause"></button>
-   <button class="pri bt" id="stop" data-i="stop"><span>پایان و تبدیل به متن</span></button>
+   <button class="bt" id="pause" aria-keyshortcuts="Space"></button>
+   <button class="pri bt" id="stop" data-i="stop" aria-keyshortcuts="Enter"><span>پایان و تبدیل به متن</span></button>
    <button class="q" id="cancel">لغو</button>
   </div>
   <div class="lw">
@@ -58,6 +59,7 @@
    <div class="lbox" id="lbox" role="log" aria-label="متن زنده"></div>
    <p class="sr" id="lann" aria-live="polite"></p>
   </div>
+  <p class="keys"><kbd>فاصله</kbd> مکث و ادامه · <kbd>Enter</kbd> پایان</p>
   <p class="hint" id="rhint">برای نتیجه‌ی بهتر، دستگاه را وسط جمع و نزدیک گوینده‌ها بگذارید. تا پایان ضبط صفحه را باز نگه دارید.</p>
  </section>
 

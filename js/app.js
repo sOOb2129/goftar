@@ -288,6 +288,11 @@ async function endRec(save){
  run({name,blob:audio,kind:'audio',dur,from:'میکروفون',rec:true});  // live text was off: the whole recording, as for a file
 }
 $('#stop').onclick=()=>endRec(true);
+// keyboard: Space pauses or resumes, Enter stops (not while a button, field or editable text has the focus)
+document.addEventListener('keydown',e=>{
+ if(!R||R.stopping||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('button,input,textarea,select,summary,[contenteditable]'))return;
+ if(e.key===' '){e.preventDefault();setPaused(!R.paused)}else if(e.key==='Enter'){e.preventDefault();endRec(true)}
+});
 $('#cancel').onclick=()=>{if(elapsed()<5||confirm('ضبط پاک شود؟'))endRec(false)};
 addEventListener('beforeunload',e=>{if(R||job){e.preventDefault();e.returnValue=''}});
 $('#recBig').onclick=()=>go('rec');
@@ -469,6 +474,10 @@ $$('.sw').forEach(b=>b.onclick=()=>{const v=b.getAttribute('aria-checked')!=='tr
  if(b.id==='swE'){$('#segs').classList.toggle('editing',v);renderSegs();if(v){toast('روی هر جمله بزنید و آن را درست کنید؛ تغییرها روی همین دستگاه ذخیره می‌شوند.');$('#segs .sg p')?.focus()}}});
 const plain=withT=>cur.segs.map(x=>(x.p?'\n':'')+(withT?`[${fmtT(x.s)}] ${x.t}`:x.t)).join('\n').trim();
 $('#copy').onclick=async()=>{const txt=plain($('#swT').getAttribute('aria-checked')==='true');try{await navigator.clipboard.writeText(txt)}catch(e){const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}toast('متن کپی شد.')};
+// the download menu closes on a click elsewhere and on Esc
+const dlm=$('#dlm');
+document.addEventListener('click',e=>{if(dlm.open&&!dlm.contains(e.target))dlm.open=false});
+dlm.addEventListener('keydown',e=>{if(e.key==='Escape'&&dlm.open){dlm.open=false;dlm.querySelector('summary').focus()}});
 $$('[data-dl]').forEach(b=>b.onclick=()=>{
  const k=b.dataset.dl,base=cur.name.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|]/g,'-');let blob;
  if(k==='wav')blob=cur.media;
