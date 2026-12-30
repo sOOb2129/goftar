@@ -95,3 +95,11 @@ details.m div button{border:0;background:none;text-align:start;height:auto;paddi
 .fail{display:grid;gap:.6rem;justify-items:start;background:var(--up);border-radius:.7rem;padding:1rem 1.1rem}.fail b{color:var(--bad)}.fail p{margin:0;color:var(--mut)}
 @media(max-width:860px){.tip,.warn{margin-inline:1rem}#player,.side h3,.side .info{padding-inline:1rem}}
 .steps li .mut{font-weight:400}
+/* live text */
+#recv{gap:1rem;padding-block:1.5rem}#recv .clock{font-size:3.6rem}#lv{height:5rem}
+.lw{width:min(46rem,92vw);display:grid;gap:.5rem}
+.lst{margin:0;display:flex;gap:.5rem;align-items:baseline;justify-content:flex-start;font-size:.88rem;color:var(--mut);text-align:start}
+.lst i{width:.55rem;height:.55rem;border-radius:50%;background:var(--ln2);flex:none;transform:translateY(-.05rem)}.lst i.on{background:var(--ok)}
+.lbox{min-height:7rem;max-height:38vh;overflow:auto;background:var(--up);border:1px solid var(--line);border-radius:.8rem;padding:.9rem 1.2rem;text-align:start;white-space:pre-wrap;line-height:2;unicode-bidi:plaintext;font-size:1.05rem}
+.lbox .lo{opacity:.75}.lbox .lt,.lbox .ph{color:var(--mut)}
+@media(max-width:860px){#recv .clock{font-size:3rem}.lbox{max-height:34vh}}
