@@ -544,6 +544,8 @@ function follow(){
 }
 $$('.sw').forEach(b=>b.onclick=()=>{const v=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',String(v));if(b.id==='swT')$('#segs').classList.toggle('notime',!v);
  if(b.id==='swE'){$('#segs').classList.toggle('editing',v);renderSegs();if(v){toast('روی هر جمله بزنید و آن را درست کنید؛ تغییرها روی همین دستگاه ذخیره می‌شوند.');$('#segs .sg p')?.focus()}}});
+// raw text: just the words, sentences flowing into paragraphs (a blank line between paragraphs), no times
+const rawText=()=>{const ps=[[]];for(const x of cur.segs){if(x.p&&ps[ps.length-1].length)ps.push([]);ps[ps.length-1].push(x.t)}return ps.map(p=>p.join(' ')).filter(Boolean).join('\n\n')};
 const plain=withT=>cur.segs.map(x=>(x.p?'\n':'')+(withT?`[${fmtT(x.s)}] ${x.t}`:x.t)).join('\n').trim();
 $('#copy').onclick=async()=>{const txt=plain($('#swT').getAttribute('aria-checked')==='true');try{await navigator.clipboard.writeText(txt)}catch(e){const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}toast('متن کپی شد.')};
 // the download menu closes on a click elsewhere and on Esc
@@ -553,12 +555,13 @@ dlm.addEventListener('keydown',e=>{if(e.key==='Escape'&&dlm.open){dlm.open=false
 $$('[data-dl]').forEach(b=>b.onclick=()=>{
  const k=b.dataset.dl,base=safeName(cur.name.replace(/\.[^.]+$/,''));let blob;
  if(k==='wav')blob=cur.media;
+ else if(k==='raw')blob=new Blob([rawText()],{type:'text/plain;charset=utf-8'});
  else if(k==='txt')blob=new Blob([plain(true)],{type:'text/plain;charset=utf-8'});
  else if(k==='srt')blob=new Blob([cur.segs.map((x,i)=>`${i+1}\n${srtT(x.s)} --> ${srtT(Math.max(x.e,x.s+.3))}\n${x.t}\n`).join('\n')],{type:'text/plain;charset=utf-8'});
  else blob=new Blob([JSON.stringify({name:cur.name,duration:+cur.dur.toFixed(2),lang:MODEL.lang,model:'tinyasr '+MODEL.file,
    segments:cur.segs.map(x=>({start:+x.s.toFixed(2),end:+x.e.toFixed(2),paragraph:!!x.p,text:x.t,edited:!!x.edited,words:x.w.map(w=>({text:w.text,start:+w.start.toFixed(2),end:+w.end.toFixed(2)}))}))},null,1)],{type:'application/json'});
  if(!blob)return;
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${base}.${k}`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('#dlm').open=false;
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=k==='raw'?`${base}.txt`:k==='txt'?`${base} - با زمان.txt`:`${base}.${k}`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('#dlm').open=false;
 });
 
 /* ---------- start ---------- */
