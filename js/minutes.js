@@ -43,7 +43,7 @@ function openMins(s){
  drawLogo();$('#dlm').open=false;
  show('mins','none');renderPaper();
 }
-function drawLogo(){const im=$('#mlogo');im.hidden=!LH.logo;if(LH.logo)im.src=LH.logo;$('#mlogodel').hidden=!LH.logo;$('#mlogobtn span').textContent=LH.logo?'تغییر لوگو':'انتخاب لوگو'}
+function drawLogo(){const im=$('#mlogo');im.hidden=!LH.logo;im.innerHTML=LH.logo?`<img src="${LH.logo}" alt="لوگوی سربرگ">`:'';$('#mlogodel').hidden=!LH.logo;$('#mlogobtn span').textContent=LH.logo?'تغییر لوگو':'انتخاب لوگو'}
 let pRaf=0,pSave=0;
 function renderPaper(){cancelAnimationFrame(pRaf);pRaf=requestAnimationFrame(()=>{if(MS)$('#paper').innerHTML=letterheadHTML(MS.minutes,true)+bodyHTML(MS,MS.minutes)})}
 mform.addEventListener('input',e=>{
