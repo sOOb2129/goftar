@@ -1,0 +1,338 @@
+"use strict";
+/* گفتار به متن — the page: recording, files, the tinyasr engine (js/worker.js) and the transcript view. */
+
+const MODEL = { url: "models/fa.tzf.gz", file: "fa.tzf", lang: "fa", mb: 35.8, name: "فارسی" };
+
+const IC={home:'M4 11l8-7 8 7M6 9v11h12V9M10 20v-6h4v6',mic:'M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3M8 21h8',upload:'M12 16V4M7 9l5-5 5 5M5 20h14',stop:'M7 7h10v10H7z',pause:'M9 5v14M15 5v14',copy:'M9 9h11v11H9zM5 15H4V4h11v1',plus:'M12 5v14M5 12h14',ok:'M4 12l5 5L20 6',video:'M3 7h12v10H3zM15 10l6-3v10l-6-3',wave:'M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4',sun:'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5',moon:'M20 14A8 8 0 0110 4a8 8 0 1010 10z',small:'M4 18L9 6l5 12M6 14h6M17 12h5',large:'M3 19L9 5l6 14M5 14h8M18 9v6M15.5 12h6',fold:'M4 4h16v16H4zM15 4v16'};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
+$$('[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegin',ico(b.dataset.i)));
+const fa=s=>String(s).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const p2=n=>String(n).padStart(2,'0');
+const fmtT=sec=>{sec=Math.max(0,Math.floor(sec||0));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return fa(h?`${h}:${p2(m)}:${p2(s)}`:`${p2(m)}:${p2(s)}`)};
+const srtT=sec=>{const ms=Math.max(0,Math.round(sec*1000)),h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000);return `${p2(h)}:${p2(m)}:${p2(s)},${String(ms%1000).padStart(3,'0')}`};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mb=b=>fa((b/1048576).toFixed(1));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4500)}
+function setStatus(kind,text){const s=$('#st');s.className=kind;s.querySelector('span').textContent=text}
+
+/* ---------- views ---------- */
+const VIEWS=['home','recv','proc','res'];
+function show(v,navKey){VIEWS.forEach(x=>$('#'+x).hidden=x!==v);$$('#nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.go===navKey||(!navKey&&b.dataset.go===v))));$('main').scrollTop=0;scrollTo(0,0)}
+$$('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+function go(k){
+ if(R){show('recv','rec');if(k!=='rec')toast('ضبط هنوز ادامه دارد. اول آن را تمام یا لغو کنید.');return}
+ if(job){show('proc','none');toast('صبر کنید تا تبدیل فعلی تمام شود، یا آن را لغو کنید.');return}
+ if(k==='home')show('home');else if(k==='rec')startRec();else if(k==='up'){show('home');$('#file').click()}
+}
+
+/* ---------- look ---------- */
+const root=document.documentElement;
+function setTh(t){root.dataset.th=t;$('#th').innerHTML=ico(t==='light'?'moon':'sun');document.querySelector('meta[name=theme-color]').content=t==='light'?'#fbfaf7':'#242321';try{localStorage.setItem('stt-th',t)}catch(e){}}
+let th0='dark';try{th0=localStorage.getItem('stt-th')||'dark'}catch(e){}setTh(th0);
+$('#th').onclick=()=>setTh(root.dataset.th==='light'?'dark':'light');
+let fs=16;const setFs=d=>{fs=Math.min(20,Math.max(13,fs+d));root.style.fontSize=fs+'px'};
+$('#sm').onclick=()=>setFs(-1);$('#lg').onclick=()=>setFs(1);
+$('#mini').onclick=()=>document.body.classList.toggle('mini');
+
+/* ---------- engine: tinyasr in js/worker.js ---------- */
+const THREADS=self.crossOriginIsolated&&typeof SharedArrayBuffer==='function'?Math.min(4,navigator.hardwareConcurrency||1):1;
+const getBuf=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(`${u}: ${r.status}`);return r.arrayBuffer()});
+// the relaxed-SIMD build where the browser has it (same results, faster), else the plain one
+const pickWasm=n=>getBuf(`wasm/${n}-relaxed.wasm`).catch(()=>null).then(b=>b&&WebAssembly.validate(b)?b:getBuf(`wasm/${n}.wasm`));
+async function gunzip(buf){
+ const b=new Uint8Array(buf,0,Math.min(2,buf.byteLength));
+ if(b[0]!==0x1f||b[1]!==0x8b)return buf;  // already plain (or unpacked by the server)
+ return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+async function fetchGz(u,onProg){
+ const r=await fetch(u);if(!r.ok)throw new Error(`${u}: ${r.status}`);
+ if(!onProg||!r.body)return gunzip(await r.arrayBuffer());
+ const total=+r.headers.get('content-length')||0,rd=r.body.getReader(),parts=[];let got=0;
+ for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onProg(got,total)}
+ return gunzip(await new Blob(parts).arrayBuffer());
+}
+const E={worker:null,ready:null,model:null,dl:null,pend:null,threads:1};
+function bootEngine(){
+ E.model=null;E.pend=null;
+ E.ready=(async()=>{
+  const[wasm,vad,para,mt]=await Promise.all([pickWasm('tinyasr'),fetchGz('models/silero_vad.onnx.gz'),fetchGz('models/tinypar.tpar.gz').catch(()=>null),THREADS>1?pickWasm('tinyasr-mt').catch(()=>null):null]);
+  const w=new Worker('js/worker.js');E.worker=w;
+  await new Promise((res,rej)=>{
+   w.onmessage=e=>{const m=e.data;if(m.type==='ready'){E.threads=m.threads;w.onmessage=onEngine;res()}else if(m.type==='error')rej(new Error(m.text))};
+   w.onerror=e=>{e.preventDefault&&e.preventDefault();rej(new Error(e.message||'worker failed'))};
+   w.postMessage({type:'init',wasm,vad,para,mt,threads:THREADS,helperUrl:new URL('js/helper.js',location.href).href},[wasm,vad].concat(para?[para]:[]).concat(mt?[mt]:[]));
+  });
+ })();
+ E.ready.then(idleStatus,err=>{console.error(err);setStatus('err','موتور بالا نیامد: '+err.message)});
+ return E.ready;
+}
+async function idleStatus(){
+ if(R||job)return;
+ let cached=false;try{cached=!!(await caches.match(MODEL.url))}catch(e){}
+ setStatus('ok',E.model?'آماده — مدل فارسی بارگذاری شده':cached?'آماده — مدل فارسی روی این دستگاه است':`آماده — مدل فارسی بار اول دانلود می‌شود (${fa(MODEL.mb)} مگابایت)`);
+}
+function onEngine(e){
+ const m=e.data,p=E.pend;if(!p)return;
+ if(m.type==='error'){E.pend=null;p.reject(new Error(m.text));return}
+ if(m.type==='events'&&p.onEvents)p.onEvents(m.ev);
+ else if(m.type==='progress'&&p.onProgress)p.onProgress(m.done);
+ if(m.type===p.until){E.pend=null;p.resolve(m)}
+}
+function call(msg,transfer,until,extra){
+ return new Promise((resolve,reject)=>{E.pend={resolve,reject,until,...extra};E.worker.postMessage(msg,transfer||[])});
+}
+// the Persian model: downloaded once (then kept by sw.js), loaded into the worker once per engine
+const dlListeners=new Set();
+function ensureModel(onProg){
+ if(onProg)dlListeners.add(onProg);
+ if(!E.model)E.model=(async()=>{
+  await E.ready;
+  const buf=await fetchGz(MODEL.url,(got,total)=>{E.dl={got,total};dlListeners.forEach(f=>f(got,total))});
+  E.dl=null;
+  await call({type:'model',file:MODEL.file,buf},[buf],'loaded');
+ })().catch(err=>{E.model=null;throw err});
+ return E.model.finally(()=>onProg&&dlListeners.delete(onProg));
+}
+function transcribe(x,onProgress){
+ const words=[];
+ return call({type:'file',file:MODEL.file,x,lang:MODEL.lang},[x.buffer],'filedone',{
+  onEvents:ev=>{for(const e of ev)if(e.type==='commit')words.push(...e.words)},onProgress
+ }).then(m=>({words,rtf:m.rtf,lang:m.lang}));
+}
+function resetEngine(){if(E.pend){E.pend.reject(new Error('cancelled'));E.pend=null}if(E.worker)E.worker.terminate();E.worker=null;bootEngine()}
+
+/* ---------- audio ---------- */
+// any audio or video file -> 16 kHz mono float32 (decoded straight at 16 kHz where the browser can)
+async function toPcm(blob){
+ const ab=await blob.arrayBuffer();
+ let ctx;try{ctx=new AudioContext({sampleRate:16000})}catch(e){ctx=new AudioContext()}
+ let dec;try{dec=await ctx.decodeAudioData(ab)}finally{ctx.close()}
+ if(dec.sampleRate===16000&&dec.numberOfChannels===1)return dec.getChannelData(0).slice();
+ const off=new OfflineAudioContext(1,Math.max(1,Math.ceil(dec.duration*16000)),16000),s=off.createBufferSource();
+ s.buffer=dec;s.connect(off.destination);s.start();
+ return (await off.startRendering()).getChannelData(0).slice();
+}
+// 16 kHz mono 16-bit WAV: what the model heard (recordings play and seek from it reliably)
+function wav(x){
+ const n=x.length,b=new DataView(new ArrayBuffer(44+2*n)),str=(o,t)=>{for(let i=0;i<t.length;i++)b.setUint8(o+i,t.charCodeAt(i))};
+ str(0,'RIFF');b.setUint32(4,36+2*n,true);str(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);
+ b.setUint32(24,16000,true);b.setUint32(28,32000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);str(36,'data');b.setUint32(40,2*n,true);
+ for(let i=0,o=44;i<n;i++,o+=2)b.setInt16(o,Math.max(-1,Math.min(1,x[i]))*32767,true);
+ return new Blob([b],{type:'audio/wav'});
+}
+let lock=null;
+async function wake(on){try{if(on&&!lock&&navigator.wakeLock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}else if(!on&&lock){await lock.release();lock=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(R||job))wake(true)});
+
+/* ---------- recording ---------- */
+let R=null;
+async function startRec(){
+ if(R)return show('recv','rec');
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast(window.isSecureContext?'این مرورگر ضبط صدا را پشتیبانی نمی‌کند.':'ضبط فقط روی آدرس https کار می‌کند.');return}
+ let stream;
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+ catch(e){toast(e.name==='NotAllowedError'?'اجازه‌ی میکروفون داده نشد. از کنار نوار آدرس مرورگر اجازه را روشن کنید.':'میکروفونی پیدا نشد.');return}
+ const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+ const mr=new MediaRecorder(stream,mime?{mimeType:mime}:{});const chunks=[];
+ mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ const AC=window.AudioContext||window.webkitAudioContext,ac=new AC(),an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(stream).connect(an);
+ R={stream,mr,chunks,ac,an,acc:0,t0:performance.now(),paused:false,raf:0,lv:[],buf:new Uint8Array(an.fftSize),last:0};
+ mr.start(1000);show('recv','rec');setPaused(false);tick();wake(true);
+ setStatus('wait','در حال ضبط');
+ ensureModel().catch(()=>{});  // the model downloads while you speak
+}
+const elapsed=()=>R?(R.acc+(R.paused?0:performance.now()-R.t0))/1000:0;
+function tick(){if(!R)return;$('#clock').textContent=fmtT(elapsed());drawLevel();R.raf=requestAnimationFrame(tick)}
+function drawLevel(){
+ const c=$('#lv'),dpr=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(!w)return;
+ if(c.width!==Math.round(w*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
+ const now=performance.now();
+ if(!R.paused&&now-R.last>55){R.last=now;R.an.getByteTimeDomainData(R.buf);let s=0;for(const v of R.buf){const x=(v-128)/128;s+=x*x}R.lv.push(Math.min(1,Math.sqrt(s/R.buf.length)*4.5))}
+ const bw=6,gap=3,n=Math.floor(w/(bw+gap));if(R.lv.length>n)R.lv.splice(0,R.lv.length-n);
+ const g=c.getContext('2d'),cs=getComputedStyle(root);g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+ const on=cs.getPropertyValue('--brand').trim(),off=cs.getPropertyValue('--ln2').trim(),vis=R.lv.slice(-n);
+ for(let i=0;i<n;i++){const v=vis[i],bh=v==null?2:Math.max(2,v*h*.92);g.fillStyle=v==null||R.paused?off:on;
+  const x=w-(i+1)*(bw+gap)+gap;  // RTL: oldest at the right, new bars grow toward the left
+  g.beginPath();g.roundRect?g.roundRect(x,(h-bh)/2,bw,bh,3):g.rect(x,(h-bh)/2,bw,bh);g.fill()}
+}
+function setPaused(p){
+ if(!R)return;if(p&&!R.paused){R.mr.pause();R.acc+=performance.now()-R.t0}else if(!p&&R.paused){R.mr.resume();R.t0=performance.now()}
+ R.paused=p;$('#live').classList.toggle('p',p);$('#live span').textContent=p?'ضبط متوقف شده':'در حال ضبط';
+ $('#pause').innerHTML=ico(p?'mic':'pause')+`<span>${p?'ادامه‌ی ضبط':'مکث'}</span>`;
+}
+$('#pause').onclick=()=>setPaused(!R.paused);
+function endRec(save){
+ if(!R)return;const r=R,dur=elapsed();R=null;cancelAnimationFrame(r.raf);wake(false);
+ r.mr.onstop=()=>{r.stream.getTracks().forEach(t=>t.stop());r.ac.close();
+  if(!save){show('home');idleStatus();return}
+  if(dur<1){toast('ضبط خیلی کوتاه بود.');show('home');idleStatus();return}
+  const blob=new Blob(r.chunks,{type:r.mr.mimeType||'audio/webm'});
+  const t=new Date().toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'});
+  run({name:'ضبط ساعت '+t,blob,kind:'audio',dur,from:'میکروفون',rec:true});
+ };
+ r.mr.stop();
+}
+$('#stop').onclick=()=>endRec(true);
+$('#cancel').onclick=()=>{if(elapsed()<5||confirm('ضبط پاک شود؟'))endRec(false)};
+addEventListener('beforeunload',e=>{if(R||job){e.preventDefault();e.returnValue=''}});
+$('#recBig').onclick=()=>go('rec');
+
+/* ---------- files ---------- */
+const drop=$('#drop'),file=$('#file');
+drop.onclick=()=>file.click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();file.click()}};
+file.onchange=()=>{takeFile(file.files[0]);file.value=''};
+addEventListener('dragover',e=>{e.preventDefault();if(!$('#home').hidden)drop.classList.add('drag')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)drop.classList.remove('drag')});
+addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('drag');if(!$('#home').hidden&&!R&&!job)takeFile(e.dataTransfer.files[0])});
+function takeFile(f){
+ if(!f)return;
+ const isV=f.type.startsWith('video/')||(!f.type.startsWith('audio/')&&/\.(mp4|mkv|mov|avi|webm|3gp)$/i.test(f.name));
+ const isA=f.type.startsWith('audio/')||/\.(mp3|m4a|wav|ogg|opus|flac|aac|amr)$/i.test(f.name);
+ if(!isV&&!isA){toast('این فایل صوتی یا ویدیویی نیست.');return}
+ run({name:f.name,blob:f,kind:isV?'video':'audio',dur:null,from:'فایل'});
+}
+
+/* ---------- one job: decode -> model -> transcribe ---------- */
+const S=[];let cur=null,job=null;
+const STEPS=['آماده‌سازی صدا','دریافت مدل گفتار','تبدیل گفتار به متن','نقطه‌گذاری و پاراگراف‌بندی'];
+function drawJob(){
+ if(!job)return;const j=job;
+ const modelPart=j.needModel?.3:0,decPart=.08,txPart=1-modelPart-decPart;
+ const p=j.step===0?0:j.step===1?decPart+modelPart*j.dlFrac:j.step>=2?decPart+modelPart+txPart*j.txFrac:0;
+ $('#pbar').style.width=(Math.min(1,p)*100).toFixed(1)+'%';$('#ppct').textContent=fa(Math.floor(Math.min(1,p)*100))+'٪';
+ let eta='';
+ if(j.step===1&&E.dl)eta=`${mb(E.dl.got)} از ${E.dl.total?mb(E.dl.total):'؟'} مگابایت`;
+ else if(j.step===2&&j.txFrac>.03){const el=(performance.now()-j.tx0)/1000,left=el*(1-j.txFrac)/j.txFrac;eta=left<2?'تقریباً تمام':`حدود ${fa(Math.ceil(left))} ثانیه‌ی دیگر`}
+ else if(j.step===0)eta='خواندن فایل…';
+ $('#peta').textContent=eta;
+ const k=j.step===2&&j.txFrac>.995?3:j.step;
+ $('#steps').innerHTML=STEPS.map((x,i)=>{
+  let note='';
+  if(i===1)note=j.needModel?(i===k?` <span class="mut">— ${fa(MODEL.mb)} مگابایت، فقط بار اول</span>`:''):' <span class="mut">— روی این دستگاه بود</span>';
+  return `<li class="${i<k?'done':i===k?'now':''}"><b>${i<k?ico('ok'):''}</b>${x}${note}</li>`}).join('');
+}
+async function run(o){
+ const s={id:Date.now(),name:o.name,kind:o.kind,dur:o.dur,from:o.from,size:o.blob.size,rec:!!o.rec,segs:null,words:null};
+ job={s,step:0,dlFrac:0,txFrac:0,needModel:false,tx0:0,cancelled:false};const j=job;
+ show('proc','none');$('#pfail').hidden=true;$('#steps').hidden=false;$('#pcancel').textContent='لغو';
+ $('#pn').innerHTML=`<bdi>${esc(s.name)}</bdi>`;setStatus('wait','در حال تبدیل به متن');wake(true);drawJob();
+ const iv=setInterval(drawJob,150);
+ try{
+  // 1. audio
+  let x;
+  try{x=await toPcm(o.blob)}catch(e){throw new Error('decode')}
+  if(j.cancelled)return;
+  s.dur=x.length/16000;$('#pn').innerHTML=`<bdi>${esc(s.name)}</bdi> — <span class="n">${fmtT(s.dur)}</span>`;
+  let peak=0;for(let i=0;i<x.length;i+=7)peak=Math.max(peak,Math.abs(x[i]));
+  if(peak<0.002)throw new Error('silent');
+  if(s.rec){s.audio=wav(x);s.url=URL.createObjectURL(s.audio)}else s.url=URL.createObjectURL(o.blob);
+  // 2. model
+  j.step=1;
+  await E.ready;
+  j.needModel=!E.model||!!E.dl;
+  if(!E.model){let c=null;try{c=await caches.match(MODEL.url)}catch(e){}j.needModel=!c}
+  await ensureModel((got,total)=>{j.dlFrac=total?got/total:0});
+  if(j.cancelled)return;
+  // 3. transcription
+  j.step=2;j.tx0=performance.now();
+  const t0=performance.now();
+  const r=await transcribe(x,d=>{j.txFrac=d});
+  if(j.cancelled)return;
+  s.words=r.words;s.segs=toSegs(r.words);s.ptime=(performance.now()-t0)/1000;s.speed=r.rtf>0?1/r.rtf:null;
+  j.step=4;drawJob();
+  S.unshift(s);job=null;openResult(s);
+ }catch(err){
+  if(j.cancelled)return;
+  console.error(err);
+  const why={decode:['این فایل باز نشد','مرورگر نتوانست صدای این فایل را بخواند. فرمت‌های mp3، m4a، wav، ogg، mp4 و webm مطمئن‌ترند. اگر فایل خیلی بزرگ است، آن را کوتاه‌تر کنید یا روی کامپیوتر امتحان کنید.'],
+   silent:['صدایی شنیده نشد','این صدا تقریباً ساکت است. اگر ضبط بود، میکروفون را بررسی کنید و دوباره امتحان کنید.']}[err.message]
+   ||['کار نیمه‌تمام ماند',/fetch|Failed|network|NetworkError|: \d{3}/i.test(err.message)?'دانلود مدل گفتار انجام نشد. اینترنت را بررسی کنید و دوباره امتحان کنید.':'خطا: '+err.message];
+  $('#steps').hidden=true;const f=$('#pfail');f.hidden=false;
+  f.innerHTML=`<div class="fail"><b>${why[0]}</b><p>${esc(why[1])}</p></div>`;
+  $('#pcancel').textContent='بازگشت';job=null;wake(false);idleStatus();
+  if(!/decode|silent/.test(err.message))resetEngine();
+ }finally{clearInterval(iv);if(!job)wake(false)}
+}
+$('#pcancel').onclick=()=>{
+ if(!job){show('home');return}
+ job.cancelled=true;const wasTx=job.step>=2;job=null;wake(false);
+ if(wasTx)resetEngine();  // the worker is busy with this file: start a fresh one
+ show('home');idleStatus();
+};
+
+// tinyasr words ({text,start,end,join}; "\n" / "\n\n" mark line / paragraph breaks) -> sentences
+function toSegs(words){
+ const segs=[];let c=null,para=false;
+ const flush=()=>{if(c&&c.w.length)segs.push({s:c.w[0].start,e:c.w[c.w.length-1].end,t:c.t.trim(),p:c.p,w:c.w});c=null};
+ for(const w of words){
+  if(w.text==='\n'||w.text==='\n\n'){flush();if(w.text==='\n\n'&&segs.length)para=true;continue}
+  if(!c){c={w:[],t:'',p:para};para=false}
+  c.t+=(c.w.length&&!w.join?' ':'')+w.text;c.w.push(w);
+  if(/[.!?؟…][»"”)]*$/.test(w.text)||c.w.length>=45||w.end-c.w[0].start>25)flush();
+ }
+ flush();return segs;
+}
+
+/* ---------- history ---------- */
+function renderHist(){
+ const h=$('#hist');h.innerHTML=S.length?'':'<p class="none">هنوز چیزی تبدیل نشده.</p>';
+ S.forEach(s=>{const b=document.createElement('button');b.innerHTML=ico(s.kind==='video'?'video':'wave')+`<span>${esc(s.name)}</span><em class="n">${fmtT(s.dur)}</em>`;
+  b.setAttribute('aria-current',String(cur===s&&!$('#res').hidden));b.onclick=()=>{if(R||job)return go('res');openResult(s)};h.appendChild(b)});
+}
+
+/* ---------- result ---------- */
+let media=null,act=-1;
+function openResult(s){
+ cur=s;show('res','none');renderHist();idleStatus();$('#rn').textContent=s.name;$('#rn').title=s.name;$('#q').value='';$('#dlm').open=false;
+ $('#dlwav').hidden=!s.rec;
+ const words=s.words.filter(w=>!/^\n+$/.test(w.text)).length;
+ $('#meta').innerHTML=[['مدت',fmtT(s.dur)],['زبان',MODEL.name],['کلمه',fa(words.toLocaleString('en'))],['جمله',fa(s.segs.length)]].map(([k,v])=>`<span class="pill">${k} <b>${v}</b></span>`).join('');
+ $('#info').innerHTML=[['منبع',s.from],['نوع',s.kind==='video'?'ویدیو':'صدا'],['حجم',mb(s.size)+' مگابایت'],['زمان پردازش',fa(s.ptime.toFixed(1))+' ثانیه'],
+  ...(s.speed?[['سرعت',fa(s.speed.toFixed(0))+' برابر سریع‌تر از زمان واقعی']]:[]),['پردازنده',fa(E.threads)+(E.threads>1?' رشته':' رشته (حالت ساده)')],['مدل','tinyasr · fa']]
+  .map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+ $('#player').innerHTML='';media=document.createElement(s.kind);media.controls=true;media.preload='metadata';media.src=s.url;if(s.kind==='video')media.playsInline=true;
+ media.ontimeupdate=follow;media.onerror=()=>{$('#player').innerHTML='<p class="mut">مرورگر نمی‌تواند این فایل را پخش کند، ولی متن آن آماده است.</p>'};
+ $('#player').appendChild(media);act=-1;renderSegs();
+}
+function renderSegs(){
+ const q=$('#q').value.trim(),box=$('#segs');let hits=0;
+ if(!cur.segs.length){box.innerHTML='<p class="empty">در این فایل گفتاری پیدا نشد.</p>';$('#cnt').textContent='';return}
+ const re=t=>new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g');
+ box.innerHTML=cur.segs.map((x,i)=>{let t=esc(x.t);if(q){const m=x.t.match(re(q));if(!m)return'';hits+=m.length;t=t.replace(re(esc(q)),'<mark>$&</mark>')}
+  return `<div class="sg${i===act?' act':''}${x.p&&!q?' pp':''}" data-k="${i}"><button class="tm n" data-k="${i}" aria-label="پخش از ${fmtT(x.s)}">${fmtT(x.s)}</button><p dir="auto">${t}</p></div>`}).join('')||'<p class="empty">چیزی پیدا نشد.</p>';
+ $('#cnt').textContent=q?fa(hits)+' مورد':fa(cur.segs.length)+' جمله';
+}
+$('#q').oninput=renderSegs;
+$('#segs').onclick=e=>{const b=e.target.closest('.tm');if(!b||!media)return;media.currentTime=cur.segs[+b.dataset.k].s;media.play().catch(()=>{})};
+function follow(){
+ const t=media.currentTime+.05;let k=-1;for(let i=0;i<cur.segs.length;i++){if(cur.segs[i].s<=t)k=i;else break}
+ if(k===act)return;act=k;$$('#segs .sg').forEach(r=>r.classList.toggle('act',+r.dataset.k===k));
+ if($('#swF').getAttribute('aria-checked')==='true'&&k>=0){const r=$(`#segs .sg[data-k="${k}"]`);r&&r.scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'})}
+}
+$$('.sw').forEach(b=>b.onclick=()=>{const v=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',String(v));if(b.id==='swT')$('#segs').classList.toggle('notime',!v)});
+const plain=withT=>cur.segs.map(x=>(x.p?'\n':'')+(withT?`[${fmtT(x.s)}] ${x.t}`:x.t)).join('\n').trim();
+$('#copy').onclick=async()=>{const txt=plain($('#swT').getAttribute('aria-checked')==='true');try{await navigator.clipboard.writeText(txt)}catch(e){const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}toast('متن کپی شد.')};
+$$('[data-dl]').forEach(b=>b.onclick=()=>{
+ const k=b.dataset.dl,base=cur.name.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|]/g,'-');let blob;
+ if(k==='wav')blob=cur.audio;
+ else if(k==='txt')blob=new Blob([plain(true)],{type:'text/plain;charset=utf-8'});
+ else if(k==='srt')blob=new Blob([cur.segs.map((x,i)=>`${i+1}\n${srtT(x.s)} --> ${srtT(Math.max(x.e,x.s+.3))}\n${x.t}\n`).join('\n')],{type:'text/plain;charset=utf-8'});
+ else blob=new Blob([JSON.stringify({name:cur.name,duration:+cur.dur.toFixed(2),lang:MODEL.lang,model:'tinyasr '+MODEL.file,
+   segments:cur.segs.map(x=>({start:+x.s.toFixed(2),end:+x.e.toFixed(2),paragraph:!!x.p,text:x.t,words:x.w.map(w=>({text:w.text,start:+w.start.toFixed(2),end:+w.end.toFixed(2)}))}))},null,1)],{type:'application/json'});
+ if(!blob)return;
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${base}.${k}`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('#dlm').open=false;
+});
+
+/* ---------- start ---------- */
+// threads need the page cross-origin isolated; sw.js adds the headers GitHub Pages can't. The first visit reloads
+// once the service worker controls the page (once only: without it the page still works, on one thread).
+if(!self.crossOriginIsolated&&window.isSecureContext&&'serviceWorker' in navigator){
+ navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
+  let tried=false;try{tried=sessionStorage.getItem('stt.coi')==='1';sessionStorage.setItem('stt.coi','1')}catch(e){}
+  if(!tried)location.reload();
+ }).catch(err=>console.warn('sw.js:',err));
+}else if(self.crossOriginIsolated&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+setStatus('wait','در حال آماده‌سازی موتور…');
+bootEngine();

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>گفتار به متن</title>
+<meta name="description" content="تبدیل صدا و ویدیو به متن فارسی، روی خود دستگاه">
+<meta name="theme-color" content="#242321">
+<link rel="preload" href="fonts/Alibaba-400.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+</head><body>
+<aside>
+ <div class="br"><h1>گفتار به متن</h1><button class="ic" id="mini" data-i="fold" aria-label="جمع کردن منو" title="جمع کردن منو"></button></div>
+ <nav id="nav">
+  <h3>شروع</h3>
+  <button data-go="home" data-i="home" aria-current="true"><span>صفحه‌ی اصلی</span></button>
+  <button data-go="rec" data-i="mic"><span>ضبط جدید</span></button>
+  <button data-go="up" data-i="upload"><span>آپلود صدا یا ویدیو</span></button>
+  <h3>تاریخچه‌ی همین صفحه</h3>
+  <div id="hist"><p class="none">هنوز چیزی تبدیل نشده.</p></div>
+ </nav>
+ <div class="foot">
+  <div class="view"><button class="ic" id="th" aria-label="تغییر تم" title="تغییر تم"></button><button class="ic" id="sm" data-i="small" aria-label="نوشته کوچک‌تر" title="نوشته کوچک‌تر"></button><button class="ic" id="lg" data-i="large" aria-label="نوشته بزرگ‌تر" title="نوشته بزرگ‌تر"></button></div>
+  <div id="st" role="status"><i></i><span>در حال آماده‌سازی…</span></div>
+ </div>
+</aside>
+<main>
+ <section id="home">
+  <h2>صدا را به متن تبدیل کنید</h2>
+  <p>جلسه را همین‌جا ضبط کنید یا فایل صوتی و ویدیویی آن را بدهید. متن کامل گفتگو با زمان هر جمله همین‌جا آماده می‌شود.</p>
+  <div class="cards">
+   <div class="card">
+    <button class="big" id="recBig" aria-label="شروع ضبط"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3M8 21h8"/></svg></button>
+    <h3>ضبط از میکروفون</h3><p>با میکروفون همین دستگاه؛ هر وقت خواستید مکث کنید.</p>
+   </div>
+   <div class="card drop" id="drop" tabindex="0" role="button" aria-label="انتخاب فایل صوتی یا ویدیویی">
+    <span class="disc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span>
+    <h3>فایل را اینجا رها کنید</h3><p>یا کلیک کنید و فایل را انتخاب کنید</p>
+    <p class="fmt">mp3 · m4a · wav · ogg · mp4 · mov · webm</p>
+   </div>
+  </div>
+  <p class="priv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6zM9 12l2 2 4-4"/></svg>همه‌چیز روی همین دستگاه پردازش می‌شود و صدا جایی فرستاده نمی‌شود.</p>
+  <input type="file" id="file" accept="audio/*,video/*,.m4a,.opus" hidden>
+ </section>
+
+ <section id="recv" hidden>
+  <span class="live" id="live"><i></i><span>در حال ضبط</span></span>
+  <div class="clock n" id="clock" role="timer" aria-live="off">۰۰:۰۰</div>
+  <canvas id="lv" aria-hidden="true"></canvas>
+  <div class="ctl">
+   <button class="bt" id="pause"></button>
+   <button class="pri bt" id="stop" data-i="stop"><span>پایان و تبدیل به متن</span></button>
+   <button class="q" id="cancel">لغو</button>
+  </div>
+  <p class="hint" id="rhint">برای نتیجه‌ی بهتر، دستگاه را وسط جمع و نزدیک گوینده‌ها بگذارید. تا پایان ضبط صفحه را باز نگه دارید.</p>
+ </section>
+
+ <section id="proc" hidden>
+  <div class="pc">
+   <h2>در حال تبدیل به متن</h2>
+   <p id="pn"></p>
+   <div class="pb"><i id="pbar"></i></div>
+   <div class="pt"><span id="ppct" class="n">۰٪</span><span id="peta" class="mut"></span></div>
+   <ol class="steps" id="steps"></ol>
+   <div id="pfail" hidden></div>
+   <div><button class="q" id="pcancel">لغو</button></div>
+  </div>
+ </section>
+
+ <section id="res" hidden>
+  <div class="hd"><h2 id="rn"></h2><span class="sp"></span>
+   <button class="bt" id="copy" data-i="copy"><span>کپی متن</span></button>
+   <details class="m" id="dlm"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>دانلود</summary><div>
+    <button data-dl="txt">متن ساده (.txt)<small>همراه زمان هر جمله</small></button>
+    <button data-dl="srt">زیرنویس (.srt)<small>برای گذاشتن روی ویدیو</small></button>
+    <button data-dl="json">داده (.json)<small>جمله‌ها و کلمه‌ها با زمان، برای مراحل بعدی</small></button>
+    <button data-dl="wav" id="dlwav">صدای ضبط‌شده (.wav)<small>همان صدایی که به متن تبدیل شد</small></button>
+   </div></details>
+   <button class="pri bt" data-go="home" data-i="plus"><span>فایل جدید</span></button>
+  </div>
+  <div class="meta" id="meta"></div>
+  <p class="tip">روی زمان هر جمله بزنید تا صدا از همان‌جا پخش شود.</p>
+  <div class="rs">
+   <div class="tx">
+    <div class="tb">
+     <input type="search" id="q" placeholder="جستجو در متن" aria-label="جستجو در متن">
+     <button class="sw" id="swT" role="switch" aria-checked="true"><i></i>زمان‌ها</button>
+     <button class="sw" id="swF" role="switch" aria-checked="true"><i></i>دنبال کردن پخش</button>
+     <span class="sp mut" id="cnt"></span>
+    </div>
+    <div id="segs" aria-label="متن گفتگو"></div>
+   </div>
+   <div class="side">
+    <div id="player"></div>
+    <h3>جزئیات</h3>
+    <dl class="info" id="info"></dl>
+   </div>
+  </div>
+ </section>
+</main>
+<div id="toast" hidden role="alert"></div>
+<script src="js/app.js"></script>
+</body></html>
