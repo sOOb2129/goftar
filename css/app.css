@@ -137,3 +137,12 @@ h2{text-wrap:balance}#home>p,.fail p,.hint,.card p{text-wrap:pretty}
  .hd>button,.hd summary{white-space:nowrap;padding-inline:.6rem}.hd>button:not(#del) svg,.hd summary svg{display:none}
  .ctl button{height:3.1rem}
 }
+/* microphone help: stays until the person retries or closes it */
+.mhelp{width:min(56rem,100%);margin:0 auto;text-align:start;background:var(--up);border:1px solid var(--line);border-radius:.9rem;padding:1.1rem 1.3rem;display:grid;gap:.5rem}
+.mhelp b{color:var(--bad);font-size:1.05rem}.mhelp p{margin:0;color:var(--mut);text-wrap:pretty}
+.mhelp ol{list-style:persian;margin:0;padding-inline-start:1.3rem;display:grid;gap:.25rem}.mhelp ol:empty{display:none}
+.mh-act{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.3rem}
+@media(max-width:860px){
+ .tb{gap:.6rem;justify-content:space-between}.tb input{flex:1 0 100%;max-width:none}.tb .sw{font-size:.8rem;gap:.3rem;white-space:nowrap}.tb .sw i{width:2rem;height:1.15rem}.tb .sw i::after{width:.82rem;height:.82rem;top:.165rem;right:1.02rem}.tb .sw[aria-checked=true] i::after{right:.165rem}
+ .tb #cnt{display:none}.tb.searching #cnt{display:inline}
+}

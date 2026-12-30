@@ -29,6 +29,12 @@
  <section id="home">
   <h2>صدا را به متن تبدیل کنید</h2>
   <p>جلسه را همین‌جا ضبط کنید یا فایل صوتی و ویدیویی آن را بدهید. متن کامل گفتگو با زمان هر جمله همین‌جا آماده می‌شود.</p>
+  <div class="mhelp" id="mhelp" role="alert" hidden>
+   <b id="mh-t"></b>
+   <p id="mh-p"></p>
+   <ol id="mh-steps"></ol>
+   <div class="mh-act"><button class="pri bt" id="mh-retry" data-i="mic"><span>دوباره امتحان کن</span></button><button class="q" id="mh-close">بستن</button></div>
+  </div>
   <div class="cards">
    <div class="card">
     <button class="big" id="recBig" aria-label="شروع ضبط"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3M8 21h8"/></svg></button>
@@ -88,7 +94,7 @@
    <button class="pri bt" data-go="home" data-i="plus"><span>فایل جدید</span></button>
   </div>
   <div class="meta" id="meta"></div>
-  <p class="tip">روی زمان هر جمله بزنید تا صدا از همان‌جا پخش شود.</p>
+  <p class="tip" id="tip">روی زمان هر جمله بزنید تا صدا از همان‌جا پخش شود.</p>
   <div class="rs">
    <div class="tx">
     <div class="tb">

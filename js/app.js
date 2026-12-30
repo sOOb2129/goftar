@@ -19,7 +19,7 @@ function setStatus(kind,text){const s=$('#st');s.className=kind;s.querySelector(
 
 /* ---------- views ---------- */
 const VIEWS=['home','recv','proc','res'];
-function show(v,navKey){menu(false);VIEWS.forEach(x=>$('#'+x).hidden=x!==v);$$('#nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.go===navKey||(!navKey&&b.dataset.go===v))));$('main').scrollTop=0;scrollTo(0,0)}
+function show(v,navKey){menu(false);VIEWS.forEach(x=>$('#'+x).hidden=x!==v);$$('#nav button').forEach(b=>{const g=b.dataset.go;b.setAttribute('aria-current',String(!!g&&(g===navKey||(!navKey&&g===v))))});$('main').scrollTop=0;scrollTo(0,0)}
 $$('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
 function go(k){
  if(R){show('recv','rec');if(k!=='rec')toast('ضبط هنوز ادامه دارد. اول آن را تمام یا لغو کنید.');return}
@@ -161,13 +161,32 @@ async function openMic(raw){
 }
 function closeMic(m){if(!m)return;m.node.port.onmessage=null;m.stream.getTracks().forEach(t=>t.stop());m.ctx.close().catch(()=>{})}
 
+// the microphone could not open: say why, how to fix it, and offer to try again (stays until retried or closed)
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function micHelp(kind){
+ const M={
+  denied:['میکروفون اجازه ندارد','مرورگر استفاده از میکروفون را برای این سایت بسته است. برای روشن کردنش:',
+   IOS?['در آیفون: تنظیمات ← Safari ← میکروفون را روی «اجازه» یا «سؤال» بگذارید.','به این صفحه برگردید و «دوباره امتحان کن» را بزنید.']
+      :['روی آیکون قفل یا تنظیمات کنار نوار آدرس بزنید.','«میکروفون» را روی «اجازه» بگذارید.','«دوباره امتحان کن» را بزنید (اگر کار نکرد، یک بار صفحه را رفرش کنید).']],
+  missing:['میکروفونی پیدا نشد','میکروفونی به این دستگاه وصل نیست، یا مرورگر به آن دسترسی ندارد. یک میکروفون یا هدست وصل کنید و دوباره امتحان کنید.',[]],
+  busy:['میکروفون در دسترس نیست','برنامه‌ی دیگری (مثلاً یک تماس یا جلسه‌ی آنلاین) میکروفون را در اختیار دارد. آن را ببندید و دوباره امتحان کنید.',[]],
+  insecure:['ضبط فقط روی https کار می‌کند','این صفحه با آدرس امن باز نشده است. نشانی https سایت را باز کنید.',[]],
+  unsupported:['این مرورگر ضبط صدا را پشتیبانی نمی‌کند','با نسخه‌ی جدید Chrome، Edge، Firefox یا Safari امتحان کنید. آپلود فایل در همین مرورگر هم کار می‌کند.',[]]}[kind];
+ $('#mh-t').textContent=M[0];$('#mh-p').textContent=M[1];$('#mh-steps').innerHTML=M[2].map(x=>`<li>${esc(x)}</li>`).join('');
+ $('#mh-retry').hidden=kind==='insecure'||kind==='unsupported';
+ show('home');$('#mhelp').hidden=false;$('#mhelp').scrollIntoView({block:'nearest'});
+}
+$('#mh-retry').onclick=()=>go('rec');
+$('#mh-close').onclick=()=>{$('#mhelp').hidden=true};
+
 let R=null;
 async function startRec(){
  if(R)return show('recv','rec');
- if(!navigator.mediaDevices?.getUserMedia||!window.AudioWorkletNode){toast(window.isSecureContext?'این مرورگر ضبط صدا را پشتیبانی نمی‌کند.':'ضبط فقط روی آدرس https کار می‌کند.');return}
+ if(!navigator.mediaDevices?.getUserMedia||!window.AudioWorkletNode){micHelp(window.isSecureContext?'unsupported':'insecure');return}
  let mic;
  try{mic=await openMic(true)}
- catch(e){toast(e.name==='NotAllowedError'?'اجازه‌ی میکروفون داده نشد. از کنار نوار آدرس مرورگر اجازه را روشن کنید.':'میکروفونی پیدا نشد.');return}
+ catch(e){micHelp(e.name==='NotAllowedError'||e.name==='SecurityError'?'denied':e.name==='NotReadableError'?'busy':'missing');return}
+ $('#mhelp').hidden=true;
  const r=R={mic,raw:true,chunks:[],n:0,acc:0,t0:performance.now(),paused:false,raf:0,lv:[],buf:new Uint8Array(mic.an.fftSize),last:0,
   live:'wait',committed:[],open:[],tail:[],ctext:'',peak:0,heard:0,stopping:false,dirty:true};
  attach(r);$('#lann').textContent='';
@@ -329,7 +348,7 @@ function drawJob(){
  $('#steps').innerHTML=STEPS.map((x,i)=>{
   let note='';
   if(i===1)note=j.needModel?(i===k?` <span class="mut">— ${fa(MODEL.mb)} مگابایت، فقط بار اول</span>`:''):' <span class="mut">— روی این دستگاه بود</span>';
-  return `<li class="${i<k?'done':i===k?'now':''}"><b>${i<k?ico('ok'):''}</b>${x}${note}</li>`}).join('');
+  return `<li class="${i<k?'done':i===k?'now':''}"><b>${i<k?ico('ok'):''}</b><span>${x}${note}</span></li>`}).join('');
 }
 async function run(o){
  const s={id:Date.now(),name:o.name,kind:o.kind,dur:o.dur,from:o.from,size:o.blob.size,rec:!!o.rec,segs:null,words:null};
@@ -435,6 +454,7 @@ let media=null,act=-1;
 function openResult(s){
  cur=s;show('res','none');renderHist();idleStatus();$('#rn').textContent=s.name;$('#rn').title=s.name;$('#q').value='';$('#dlm').open=false;
  if(!s.url&&s.media)s.url=URL.createObjectURL(s.media);
+ let tipDone=false;try{tipDone=localStorage.getItem('stt-tip')==='1'}catch(e){}$('#tip').hidden=tipDone;$('.tb').classList.remove('searching');
  $('#dlwav').hidden=!(s.rec&&s.media);$('#swE').setAttribute('aria-checked','false');$('#segs').classList.remove('editing');$('#tech').open=false;
  const words=s.words.filter(w=>!/^\n+$/.test(w.text)).length;
  $('#meta').innerHTML=[['مدت',fmtT(s.dur)],['زبان',MODEL.name],['کلمه',fa(words.toLocaleString('en'))],['جمله',fa(s.segs.length)]].map(([k,v])=>`<span class="pill">${k} <b>${v}</b></span>`).join('');
@@ -456,7 +476,7 @@ function renderSegs(){
   return `<div class="sg${i===act?' act':''}${x.p&&!q?' pp':''}" data-k="${i}"><button class="tm n" data-k="${i}" aria-label="پخش از ${fmtT(x.s)}">${fmtT(x.s)}</button><p dir="auto"${editing()?' contenteditable="true" spellcheck="false"':''}>${t}</p></div>`}).join('')||'<p class="empty">چیزی پیدا نشد.</p>';
  $('#cnt').textContent=q?fa(hits)+' مورد':fa(cur.segs.length)+' جمله';
 }
-$('#q').oninput=renderSegs;
+$('#q').oninput=()=>{$('.tb').classList.toggle('searching',!!$('#q').value.trim());renderSegs()};
 // editing: each sentence is typed over in place; copies and downloads use the edited text
 const editing=()=>$('#swE').getAttribute('aria-checked')==='true';
 const segsBox=$('#segs');
@@ -464,7 +484,8 @@ segsBox.addEventListener('input',e=>{const p=e.target.closest('.sg p');if(!p||!c
 segsBox.addEventListener('focusout',()=>{if(cur&&cur.dirty){cur.dirty=false;persist(cur)}});
 segsBox.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('.sg p')){e.preventDefault();e.target.blur()}});
 segsBox.addEventListener('paste',e=>{if(!e.target.closest('.sg p'))return;e.preventDefault();document.execCommand('insertText',false,(e.clipboardData.getData('text/plain')||'').replace(/\s+/g,' '))});
-$('#segs').onclick=e=>{const b=e.target.closest('.tm');if(!b||!media)return;media.currentTime=cur.segs[+b.dataset.k].s;media.play().catch(()=>{})};
+$('#segs').onclick=e=>{const b=e.target.closest('.tm');if(!b||!media)return;
+ if(!$('#tip').hidden){$('#tip').hidden=true;try{localStorage.setItem('stt-tip','1')}catch(e){}}media.currentTime=cur.segs[+b.dataset.k].s;media.play().catch(()=>{})};
 function follow(){
  const t=media.currentTime+.05;let k=-1;for(let i=0;i<cur.segs.length;i++){if(cur.segs[i].s<=t)k=i;else break}
  if(k===act)return;act=k;$$('#segs .sg').forEach(r=>r.classList.toggle('act',+r.dataset.k===k));
