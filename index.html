@@ -9,18 +9,20 @@
 <link rel="apple-touch-icon" href="icon.svg">
 </head><body>
 <aside>
- <div class="br"><h1>گفتار به متن</h1><button class="ic" id="mini" data-i="fold" aria-label="جمع کردن منو" title="جمع کردن منو"></button></div>
+ <div class="br"><h1>گفتار به متن</h1><button class="ic" id="mini" data-i="fold" aria-label="جمع کردن منو" title="جمع کردن منو"></button><button class="ic" id="menu" data-i="menu" aria-label="منو" aria-expanded="false" aria-controls="drawer"></button></div>
+ <div id="drawer">
  <nav id="nav">
-  <h3>شروع</h3>
+  <h2>شروع</h2>
   <button data-go="home" data-i="home" aria-current="true"><span>صفحه‌ی اصلی</span></button>
   <button data-go="rec" data-i="mic"><span>ضبط جدید</span></button>
   <button data-go="up" data-i="upload"><span>آپلود صدا یا ویدیو</span></button>
-  <h3>تاریخچه‌ی همین صفحه</h3>
+  <h2>تاریخچه</h2>
   <div id="hist"><p class="none">هنوز چیزی تبدیل نشده.</p></div>
  </nav>
  <div class="foot">
   <div class="view"><button class="ic" id="th" aria-label="تغییر تم" title="تغییر تم"></button><button class="ic" id="sm" data-i="small" aria-label="نوشته کوچک‌تر" title="نوشته کوچک‌تر"></button><button class="ic" id="lg" data-i="large" aria-label="نوشته بزرگ‌تر" title="نوشته بزرگ‌تر"></button></div>
   <div id="st" role="status"><i></i><span>در حال آماده‌سازی…</span></div>
+ </div>
  </div>
 </aside>
 <main>
@@ -53,20 +55,21 @@
   </div>
   <div class="lw">
    <p class="lst" id="lst" role="status"></p>
-   <div class="lbox" id="lbox" aria-live="polite" aria-label="متن زنده"></div>
+   <div class="lbox" id="lbox" role="log" aria-label="متن زنده"></div>
+   <p class="sr" id="lann" aria-live="polite"></p>
   </div>
   <p class="hint" id="rhint">برای نتیجه‌ی بهتر، دستگاه را وسط جمع و نزدیک گوینده‌ها بگذارید. تا پایان ضبط صفحه را باز نگه دارید.</p>
  </section>
 
  <section id="proc" hidden>
   <div class="pc">
-   <h2>در حال تبدیل به متن</h2>
+   <h2 id="ph">در حال تبدیل به متن</h2>
    <p id="pn"></p>
-   <div class="pb"><i id="pbar"></i></div>
-   <div class="pt"><span id="ppct" class="n">۰٪</span><span id="peta" class="mut"></span></div>
+   <div id="pprog"><div class="pb"><i id="pbar"></i></div>
+   <div class="pt"><span id="ppct" class="n">۰٪</span><span id="peta" class="mut"></span></div></div>
    <ol class="steps" id="steps"></ol>
    <div id="pfail" hidden></div>
-   <div><button class="q" id="pcancel">لغو</button></div>
+   <div class="pact"><button class="pri bt" id="pretry" hidden></button><button class="q" id="pcancel">لغو</button></div>
   </div>
  </section>
 
@@ -79,6 +82,7 @@
     <button data-dl="json">داده (.json)<small>جمله‌ها و کلمه‌ها با زمان، برای مراحل بعدی</small></button>
     <button data-dl="wav" id="dlwav">صدای ضبط‌شده (.wav)<small>همان صدایی که به متن تبدیل شد</small></button>
    </div></details>
+   <button class="q bt" id="del" aria-label="حذف این متن از تاریخچه" title="حذف از تاریخچه" data-i="trash"></button>
    <button class="pri bt" data-go="home" data-i="plus"><span>فایل جدید</span></button>
   </div>
   <div class="meta" id="meta"></div>
@@ -89,6 +93,7 @@
      <input type="search" id="q" placeholder="جستجو در متن" aria-label="جستجو در متن">
      <button class="sw" id="swT" role="switch" aria-checked="true"><i></i>زمان‌ها</button>
      <button class="sw" id="swF" role="switch" aria-checked="true"><i></i>دنبال کردن پخش</button>
+     <button class="sw" id="swE" role="switch" aria-checked="false"><i></i>ویرایش متن</button>
      <span class="sp mut" id="cnt"></span>
     </div>
     <div id="segs" aria-label="متن گفتگو"></div>
@@ -97,6 +102,7 @@
     <div id="player"></div>
     <h3>جزئیات</h3>
     <dl class="info" id="info"></dl>
+    <details class="tech" id="tech"><summary>جزئیات فنی</summary><dl class="info" id="tinfo"></dl></details>
    </div>
   </div>
  </section>

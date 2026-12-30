@@ -3,7 +3,7 @@
 
 const MODEL = { url: "models/fa.tzf.gz", file: "fa.tzf", lang: "fa", mb: 35.8, name: "فارسی" };
 
-const IC={home:'M4 11l8-7 8 7M6 9v11h12V9M10 20v-6h4v6',mic:'M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3M8 21h8',upload:'M12 16V4M7 9l5-5 5 5M5 20h14',stop:'M7 7h10v10H7z',pause:'M9 5v14M15 5v14',copy:'M9 9h11v11H9zM5 15H4V4h11v1',plus:'M12 5v14M5 12h14',ok:'M4 12l5 5L20 6',video:'M3 7h12v10H3zM15 10l6-3v10l-6-3',wave:'M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4',sun:'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5',moon:'M20 14A8 8 0 0110 4a8 8 0 1010 10z',small:'M4 18L9 6l5 12M6 14h6M17 12h5',large:'M3 19L9 5l6 14M5 14h8M18 9v6M15.5 12h6',fold:'M4 4h16v16H4zM15 4v16'};
+const IC={home:'M4 11l8-7 8 7M6 9v11h12V9M10 20v-6h4v6',mic:'M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3M8 21h8',upload:'M12 16V4M7 9l5-5 5 5M5 20h14',stop:'M7 7h10v10H7z',pause:'M9 5v14M15 5v14',copy:'M9 9h11v11H9zM5 15H4V4h11v1',plus:'M12 5v14M5 12h14',ok:'M4 12l5 5L20 6',video:'M3 7h12v10H3zM15 10l6-3v10l-6-3',wave:'M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4',sun:'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5',moon:'M20 14A8 8 0 0110 4a8 8 0 1010 10z',small:'M4 18L9 6l5 12M6 14h6M17 12h5',large:'M3 19L9 5l6 14M5 14h8M18 9v6M15.5 12h6',fold:'M4 4h16v16H4zM15 4v16',menu:'M4 7h16M4 12h16M4 17h16',close:'M6 6l12 12M18 6L6 18',trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',redo:'M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4'};
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 $$('[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegin',ico(b.dataset.i)));
@@ -19,13 +19,20 @@ function setStatus(kind,text){const s=$('#st');s.className=kind;s.querySelector(
 
 /* ---------- views ---------- */
 const VIEWS=['home','recv','proc','res'];
-function show(v,navKey){VIEWS.forEach(x=>$('#'+x).hidden=x!==v);$$('#nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.go===navKey||(!navKey&&b.dataset.go===v))));$('main').scrollTop=0;scrollTo(0,0)}
+function show(v,navKey){menu(false);VIEWS.forEach(x=>$('#'+x).hidden=x!==v);$$('#nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.go===navKey||(!navKey&&b.dataset.go===v))));$('main').scrollTop=0;scrollTo(0,0)}
 $$('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
 function go(k){
  if(R){show('recv','rec');if(k!=='rec')toast('ضبط هنوز ادامه دارد. اول آن را تمام یا لغو کنید.');return}
  if(job){show('proc','none');toast('صبر کنید تا تبدیل فعلی تمام شود، یا آن را لغو کنید.');return}
  if(k==='home')show('home');else if(k==='rec')startRec();else if(k==='up'){show('home');$('#file').click()}
 }
+
+/* ---------- phone menu: the sidebar as a drop-down panel ---------- */
+const aside=document.querySelector('aside');
+function menu(open){aside.classList.toggle('open',open);$('#menu').setAttribute('aria-expanded',String(open));$('#menu').innerHTML=ico(open?'close':'menu')}
+$('#menu').onclick=e=>{e.stopPropagation();menu(!aside.classList.contains('open'))};
+document.addEventListener('click',e=>{if(aside.classList.contains('open')&&!aside.contains(e.target))menu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&aside.classList.contains('open')){menu(false);$('#menu').focus()}});
 
 /* ---------- look ---------- */
 const root=document.documentElement;
@@ -163,7 +170,7 @@ async function startRec(){
  catch(e){toast(e.name==='NotAllowedError'?'اجازه‌ی میکروفون داده نشد. از کنار نوار آدرس مرورگر اجازه را روشن کنید.':'میکروفونی پیدا نشد.');return}
  const r=R={mic,raw:true,chunks:[],n:0,acc:0,t0:performance.now(),paused:false,raf:0,lv:[],buf:new Uint8Array(mic.an.fftSize),last:0,
   live:'wait',committed:[],open:[],tail:[],ctext:'',peak:0,heard:0,stopping:false,dirty:true};
- attach(r);
+ attach(r);$('#lann').textContent='';
  $('#stop').disabled=$('#pause').disabled=$('#cancel').disabled=false;
  show('recv','rec');setPaused(false);tick();wake(true);setStatus('wait','در حال ضبط');
  // the model may still be downloading: recording goes on, live text starts once it is in
@@ -200,7 +207,7 @@ function startLive(r){
 }
 function onLive(r,ev){
  for(const e of ev){
-  if(e.type==='commit'){r.committed.push(...e.words);r.ctext+=wordsText(e.words,r.ctext);r.open=[];r.tail=[]}
+  if(e.type==='commit'){r.committed.push(...e.words);r.ctext+=wordsText(e.words,r.ctext);r.ann=((r.ann||'')+' '+wordsText(e.words,'')).trim();r.open=[];r.tail=[]}
   else if(e.type==='replace'){r.committed=e.words.slice();r.ctext=wordsText(r.committed,'');r.open=[];r.tail=[]}
   else if(e.type==='partial'){r.open=e.open||[];r.tail=e.tail||[]}
  }
@@ -220,6 +227,7 @@ function renderLive(r){
  if(r.live==='on')st.innerHTML='<i class="on"></i>متن زنده';
  else if(r.live==='off')st.innerHTML='<i></i>متن زنده در دسترس نیست؛ بعد از پایان ضبط، متن کامل ساخته می‌شود.';
  else st.innerHTML='<i></i>'+(E.dl?`دریافت مدل گفتار: ${mb(E.dl.got)} از ${E.dl.total?mb(E.dl.total):'؟'} مگابایت (فقط بار اول). ضبط از همین حالا انجام می‌شود و متن زنده بعد از آن می‌آید.`:'در حال آماده کردن مدل گفتار…');
+ if(r.ann){$('#lann').textContent=r.ann;r.ann=''}
  const o=wordsText(r.open,r.ctext),t=wordsText(r.tail,r.ctext+o);
  if(!r.ctext&&!o&&!t){box.innerHTML=`<span class="ph">${r.live==='on'?'صحبت کنید؛ متن همین‌جا ظاهر می‌شود.':'…'}</span>`;return}
  const near=box.scrollTop+box.clientHeight>=box.scrollHeight-40;
@@ -271,9 +279,9 @@ async function endRec(save){
   try{
    await stopSession();
    R=null;
-   const s={id:Date.now(),name,kind:'audio',dur,from:'میکروفون (زنده)',size:audio.size,rec:true,live:true,audio,url:URL.createObjectURL(audio),
-    words:r.committed,segs:toSegs(r.committed),ptime:(performance.now()-t0)/1000,speed:null};
-   S.unshift(s);openResult(s);return;
+   const s={id:Date.now(),name,kind:'audio',dur,from:'میکروفون (زنده)',size:audio.size,rec:true,live:true,media:audio,url:URL.createObjectURL(audio),
+    words:r.committed,segs:toSegs(r.committed),ptime:(performance.now()-t0)/1000,speed:null,threads:E.threads};
+   S.unshift(s);persist(s);openResult(s);return;
   }catch(err){console.error(err);resetEngine()}  // live text broke at the end: the whole-file pass below
  }
  R=null;
@@ -322,6 +330,7 @@ async function run(o){
  const s={id:Date.now(),name:o.name,kind:o.kind,dur:o.dur,from:o.from,size:o.blob.size,rec:!!o.rec,segs:null,words:null};
  job={s,step:0,dlFrac:0,txFrac:0,needModel:false,tx0:0,cancelled:false};const j=job;
  show('proc','none');$('#pfail').hidden=true;$('#steps').hidden=false;$('#pcancel').textContent='لغو';
+ $('#ph').textContent='در حال تبدیل به متن';$('#pprog').hidden=false;$('#pretry').hidden=true;
  $('#pn').innerHTML=`<bdi>${esc(s.name)}</bdi>`;setStatus('wait','در حال تبدیل به متن');wake(true);drawJob();
  const iv=setInterval(drawJob,150);
  try{
@@ -332,7 +341,7 @@ async function run(o){
   s.dur=x.length/16000;$('#pn').innerHTML=`<bdi>${esc(s.name)}</bdi> — <span class="n">${fmtT(s.dur)}</span>`;
   let peak=0;for(let i=0;i<x.length;i+=7)peak=Math.max(peak,Math.abs(x[i]));
   if(peak<0.002)throw new Error('silent');
-  if(s.rec){s.audio=wav(x);s.url=URL.createObjectURL(s.audio)}else s.url=URL.createObjectURL(o.blob);
+  s.media=s.rec?wav(x):o.blob;s.url=URL.createObjectURL(s.media);
   // 2. model
   j.step=1;
   await E.ready;
@@ -345,17 +354,21 @@ async function run(o){
   const t0=performance.now();
   const r=await transcribe(x,d=>{j.txFrac=d});
   if(j.cancelled)return;
-  s.words=r.words;s.segs=toSegs(r.words);s.ptime=(performance.now()-t0)/1000;s.speed=r.rtf>0?1/r.rtf:null;
+  s.words=r.words;s.segs=toSegs(r.words);s.ptime=(performance.now()-t0)/1000;s.speed=r.rtf>0?1/r.rtf:null;s.threads=E.threads;
   j.step=4;drawJob();
-  S.unshift(s);job=null;openResult(s);
+  S.unshift(s);job=null;persist(s);openResult(s);
  }catch(err){
   if(j.cancelled)return;
   console.error(err);
   const why={decode:['این فایل باز نشد','مرورگر نتوانست صدای این فایل را بخواند. فرمت‌های mp3، m4a، wav، ogg، mp4 و webm مطمئن‌ترند. اگر فایل خیلی بزرگ است، آن را کوتاه‌تر کنید یا روی کامپیوتر امتحان کنید.'],
    silent:['صدایی شنیده نشد','این صدا تقریباً ساکت است. اگر ضبط بود، میکروفون را بررسی کنید و دوباره امتحان کنید.']}[err.message]
    ||['کار نیمه‌تمام ماند',/fetch|Failed|network|NetworkError|: \d{3}/i.test(err.message)?'دانلود مدل گفتار انجام نشد. اینترنت را بررسی کنید و دوباره امتحان کنید.':'خطا: '+err.message];
-  $('#steps').hidden=true;const f=$('#pfail');f.hidden=false;
+  $('#steps').hidden=true;$('#pprog').hidden=true;$('#ph').textContent='تبدیل انجام نشد';const f=$('#pfail');f.hidden=false;
   f.innerHTML=`<div class="fail"><b>${why[0]}</b><p>${esc(why[1])}</p></div>`;
+  // the way forward: the same file again (a network problem), another file, or a new recording
+  const again=!/decode|silent/.test(err.message),btn=$('#pretry');
+  const[icon,label,act]=again?['redo','دوباره امتحان کن',()=>run(o)]:o.rec?['mic','ضبط دوباره',()=>go('rec')]:['upload','انتخاب فایل دیگر',()=>{show('home');file.click()}];
+  btn.innerHTML=ico(icon)+`<span>${label}</span>`;btn.onclick=act;btn.hidden=false;
   $('#pcancel').textContent='بازگشت';job=null;wake(false);idleStatus();
   if(!/decode|silent/.test(err.message))resetEngine();
  }finally{clearInterval(iv);if(!job)wake(false)}
@@ -380,7 +393,32 @@ function toSegs(words){
  flush();return segs;
 }
 
-/* ---------- history ---------- */
+/* ---------- history, kept on this device (IndexedDB): a refresh or a closed tab loses nothing ---------- */
+const DB=(()=>{
+ let p=null;
+ const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('goftar',1);r.onupgradeneeded=()=>r.result.createObjectStore('sessions',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+ const tx=(mode,f)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('sessions',mode),q=f(t.objectStore('sessions'));t.oncomplete=()=>res(q.result);t.onerror=t.onabort=()=>rej(t.error)}));
+ return{all:()=>tx('readonly',st=>st.getAll()),put:v=>tx('readwrite',st=>st.put(v)),del:id=>tx('readwrite',st=>st.delete(id))};
+})();
+const KEEP_MEDIA=300*1048576;  // larger files keep their text only (phones have little room)
+let asked=false;
+async function persist(s){
+ if(!window.indexedDB)return;
+ if(!asked){asked=true;try{navigator.storage?.persist?.()}catch(e){}}
+ const rec={id:s.id,name:s.name,kind:s.kind,dur:s.dur,from:s.from,size:s.size,rec:s.rec,live:!!s.live,ptime:s.ptime,speed:s.speed,threads:s.threads,words:s.words,segs:s.segs};
+ try{await DB.put({...rec,media:s.media&&s.media.size<=KEEP_MEDIA?s.media:null})}
+ catch(e){try{await DB.put({...rec,media:null});toast('فضای مرورگر کم بود: متن ذخیره شد، ولی صدای آن نه.')}catch(e2){console.error(e2);toast('ذخیره روی این دستگاه انجام نشد؛ قبل از بستن صفحه، متن را دانلود کنید.')}}
+}
+DB.all().then(list=>{list.sort((a,b)=>b.id-a.id);for(const r of list)if(!S.some(x=>x.id===r.id))S.push({...r,url:null});renderHist()}).catch(e=>console.warn('history:',e));
+$('#del').onclick=async()=>{
+ if(!cur||!confirm('این متن و صدای آن از تاریخچه‌ی این دستگاه پاک شود؟'))return;
+ const s=cur,i=S.indexOf(s);if(i>=0)S.splice(i,1);
+ if(media)media.pause();if(s.url)URL.revokeObjectURL(s.url);
+ try{await DB.del(s.id)}catch(e){console.warn(e)}
+ cur=null;show('home');renderHist();toast('پاک شد.');
+};
+
+/* ---------- history list ---------- */
 function renderHist(){
  const h=$('#hist');h.innerHTML=S.length?'':'<p class="none">هنوز چیزی تبدیل نشده.</p>';
  S.forEach(s=>{const b=document.createElement('button');b.innerHTML=ico(s.kind==='video'?'video':'wave')+`<span>${esc(s.name)}</span><em class="n">${fmtT(s.dur)}</em>`;
@@ -391,13 +429,17 @@ function renderHist(){
 let media=null,act=-1;
 function openResult(s){
  cur=s;show('res','none');renderHist();idleStatus();$('#rn').textContent=s.name;$('#rn').title=s.name;$('#q').value='';$('#dlm').open=false;
- $('#dlwav').hidden=!s.rec;
+ if(!s.url&&s.media)s.url=URL.createObjectURL(s.media);
+ $('#dlwav').hidden=!(s.rec&&s.media);$('#swE').setAttribute('aria-checked','false');$('#segs').classList.remove('editing');$('#tech').open=false;
  const words=s.words.filter(w=>!/^\n+$/.test(w.text)).length;
  $('#meta').innerHTML=[['مدت',fmtT(s.dur)],['زبان',MODEL.name],['کلمه',fa(words.toLocaleString('en'))],['جمله',fa(s.segs.length)]].map(([k,v])=>`<span class="pill">${k} <b>${v}</b></span>`).join('');
- $('#info').innerHTML=[['منبع',s.from],['نوع',s.kind==='video'?'ویدیو':'صدا'],['حجم',mb(s.size)+' مگابایت'],[s.live?'نهایی کردن متن':'زمان پردازش',fa(s.ptime.toFixed(1))+' ثانیه'],
-  ...(s.speed?[['سرعت',fa(s.speed.toFixed(0))+' برابر سریع‌تر از زمان واقعی']]:[]),['پردازنده',fa(E.threads)+(E.threads>1?' رشته':' رشته (حالت ساده)')],['مدل','tinyasr · fa']]
-  .map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
- $('#player').innerHTML='';media=document.createElement(s.kind);media.controls=true;media.preload='metadata';media.src=s.url;if(s.kind==='video')media.playsInline=true;
+ const rows=r=>r.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+ $('#info').innerHTML=rows([['منبع',s.from],['نوع',s.kind==='video'?'ویدیو':'صدا'],['حجم',mb(s.size)+' مگابایت']]);
+ $('#tinfo').innerHTML=rows([[s.live?'نهایی کردن متن':'زمان پردازش',fa((s.ptime||0).toFixed(1))+' ثانیه'],
+  ...(s.speed?[['سرعت',fa(s.speed.toFixed(0))+' برابر سریع‌تر از زمان واقعی']]:[]),['پردازنده',fa(s.threads||1)+' رشته'],['مدل','tinyasr · fa']]);
+ $('#player').innerHTML='';
+ if(!s.url){media=null;$('#player').innerHTML='<p class="mut">صدای این مورد روی دستگاه ذخیره نشده بود (فایل بزرگ بود)، ولی متن آن اینجاست.</p>';act=-1;renderSegs();return}
+ media=document.createElement(s.kind);media.controls=true;media.preload='metadata';media.src=s.url;if(s.kind==='video')media.playsInline=true;
  media.ontimeupdate=follow;media.onerror=()=>{$('#player').innerHTML='<p class="mut">مرورگر نمی‌تواند این فایل را پخش کند، ولی متن آن آماده است.</p>'};
  $('#player').appendChild(media);act=-1;renderSegs();
 }
@@ -406,26 +448,34 @@ function renderSegs(){
  if(!cur.segs.length){box.innerHTML='<p class="empty">در این فایل گفتاری پیدا نشد.</p>';$('#cnt').textContent='';return}
  const re=t=>new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g');
  box.innerHTML=cur.segs.map((x,i)=>{let t=esc(x.t);if(q){const m=x.t.match(re(q));if(!m)return'';hits+=m.length;t=t.replace(re(esc(q)),'<mark>$&</mark>')}
-  return `<div class="sg${i===act?' act':''}${x.p&&!q?' pp':''}" data-k="${i}"><button class="tm n" data-k="${i}" aria-label="پخش از ${fmtT(x.s)}">${fmtT(x.s)}</button><p dir="auto">${t}</p></div>`}).join('')||'<p class="empty">چیزی پیدا نشد.</p>';
+  return `<div class="sg${i===act?' act':''}${x.p&&!q?' pp':''}" data-k="${i}"><button class="tm n" data-k="${i}" aria-label="پخش از ${fmtT(x.s)}">${fmtT(x.s)}</button><p dir="auto"${editing()?' contenteditable="true" spellcheck="false"':''}>${t}</p></div>`}).join('')||'<p class="empty">چیزی پیدا نشد.</p>';
  $('#cnt').textContent=q?fa(hits)+' مورد':fa(cur.segs.length)+' جمله';
 }
 $('#q').oninput=renderSegs;
+// editing: each sentence is typed over in place; copies and downloads use the edited text
+const editing=()=>$('#swE').getAttribute('aria-checked')==='true';
+const segsBox=$('#segs');
+segsBox.addEventListener('input',e=>{const p=e.target.closest('.sg p');if(!p||!cur)return;const g=cur.segs[+p.parentNode.dataset.k];g.t=p.textContent.replace(/\s+/g,' ').trim();g.edited=true;cur.dirty=true});
+segsBox.addEventListener('focusout',()=>{if(cur&&cur.dirty){cur.dirty=false;persist(cur)}});
+segsBox.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('.sg p')){e.preventDefault();e.target.blur()}});
+segsBox.addEventListener('paste',e=>{if(!e.target.closest('.sg p'))return;e.preventDefault();document.execCommand('insertText',false,(e.clipboardData.getData('text/plain')||'').replace(/\s+/g,' '))});
 $('#segs').onclick=e=>{const b=e.target.closest('.tm');if(!b||!media)return;media.currentTime=cur.segs[+b.dataset.k].s;media.play().catch(()=>{})};
 function follow(){
  const t=media.currentTime+.05;let k=-1;for(let i=0;i<cur.segs.length;i++){if(cur.segs[i].s<=t)k=i;else break}
  if(k===act)return;act=k;$$('#segs .sg').forEach(r=>r.classList.toggle('act',+r.dataset.k===k));
  if($('#swF').getAttribute('aria-checked')==='true'&&k>=0){const r=$(`#segs .sg[data-k="${k}"]`);r&&r.scrollIntoView({block:'nearest',behavior:reduce.matches?'auto':'smooth'})}
 }
-$$('.sw').forEach(b=>b.onclick=()=>{const v=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',String(v));if(b.id==='swT')$('#segs').classList.toggle('notime',!v)});
+$$('.sw').forEach(b=>b.onclick=()=>{const v=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',String(v));if(b.id==='swT')$('#segs').classList.toggle('notime',!v);
+ if(b.id==='swE'){$('#segs').classList.toggle('editing',v);renderSegs();if(v){toast('روی هر جمله بزنید و آن را درست کنید؛ تغییرها روی همین دستگاه ذخیره می‌شوند.');$('#segs .sg p')?.focus()}}});
 const plain=withT=>cur.segs.map(x=>(x.p?'\n':'')+(withT?`[${fmtT(x.s)}] ${x.t}`:x.t)).join('\n').trim();
 $('#copy').onclick=async()=>{const txt=plain($('#swT').getAttribute('aria-checked')==='true');try{await navigator.clipboard.writeText(txt)}catch(e){const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}toast('متن کپی شد.')};
 $$('[data-dl]').forEach(b=>b.onclick=()=>{
  const k=b.dataset.dl,base=cur.name.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|]/g,'-');let blob;
- if(k==='wav')blob=cur.audio;
+ if(k==='wav')blob=cur.media;
  else if(k==='txt')blob=new Blob([plain(true)],{type:'text/plain;charset=utf-8'});
  else if(k==='srt')blob=new Blob([cur.segs.map((x,i)=>`${i+1}\n${srtT(x.s)} --> ${srtT(Math.max(x.e,x.s+.3))}\n${x.t}\n`).join('\n')],{type:'text/plain;charset=utf-8'});
  else blob=new Blob([JSON.stringify({name:cur.name,duration:+cur.dur.toFixed(2),lang:MODEL.lang,model:'tinyasr '+MODEL.file,
-   segments:cur.segs.map(x=>({start:+x.s.toFixed(2),end:+x.e.toFixed(2),paragraph:!!x.p,text:x.t,words:x.w.map(w=>({text:w.text,start:+w.start.toFixed(2),end:+w.end.toFixed(2)}))}))},null,1)],{type:'application/json'});
+   segments:cur.segs.map(x=>({start:+x.s.toFixed(2),end:+x.e.toFixed(2),paragraph:!!x.p,text:x.t,edited:!!x.edited,words:x.w.map(w=>({text:w.text,start:+w.start.toFixed(2),end:+w.end.toFixed(2)}))}))},null,1)],{type:'application/json'});
  if(!blob)return;
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${base}.${k}`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('#dlm').open=false;
 });
