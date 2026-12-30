@@ -22,6 +22,7 @@
 | `models/` | مدل فارسی، VAD و مدل پاراگراف‌بندی |
 | `sw.js` | هدرهای چندرشته‌ای و نگه‌داری مدل روی دستگاه |
 | `fonts/` | فونت |
+| `.claude/` | اسکیل طراحی [Impeccable](https://github.com/pbakaus/impeccable) (نسخه‌ی 4.13.22، Apache-2.0) برای Claude Code، بدون هوک خودکار |
 
 ## راه‌اندازی روی GitHub Pages
 
